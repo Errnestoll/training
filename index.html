@@ -177,6 +177,23 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .hrow b{font-weight:700}
 .dots{display:flex;gap:12px;font-size:14px;color:var(--mute);white-space:nowrap}
 .dots i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.hrow{width:100%;text-align:left}
+.hrow[aria-expanded=true]{border-top-color:var(--cy)}
+.he{background:var(--card);border:1px solid var(--cy);border-radius:14px;padding:14px;display:grid;gap:14px;margin-bottom:12px;box-shadow:0 0 14px rgba(34,225,245,.15)}
+.hx{display:grid;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.hx b{font-size:16px}
+.hc{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.step button{width:40px;height:40px;border:1.5px solid #3a4060;border-radius:10px;font-size:20px;font-weight:700;color:var(--ink)}
+.step b{min-width:22px;text-align:center;color:var(--yel);font-size:18px}
+.hf{display:flex;gap:6px}
+.hf button{width:44px;height:44px;border:1.5px solid var(--line);border-radius:10px;display:grid;place-items:center}
+.hf button svg{width:30px;height:30px;filter:grayscale(1) opacity(.45)}
+.hf button[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.hf button[aria-pressed=true] svg{filter:drop-shadow(0 0 5px var(--c))}
+.hw{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.hw input{width:76px;font-size:16px;padding:8px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;min-height:40px}
+.cf{color:var(--pink);font-weight:600;font-size:14px;width:100%}
 .tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
 .tot div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
 .tot b{display:block;font-size:24px;font-weight:800}
@@ -252,7 +269,7 @@ const fmtDate=s=>pd(s).toLocaleDateString('uk-UA',{weekday:'short',day:'numeric'
 const uid8=()=>Math.random().toString(36).slice(2,10);
 const num=w=>{const n=parseFloat(String(w||'').replace(',','.'));return isNaN(n)?null:n};
 
-let prog=null,custom=false,logs={},cur=0,view='home',draft=null,col=null;
+let prog=null,custom=false,logs={},cur=0,view='home',draft=null,col=null,openH=null,confirmDel=false;
 const ls={get(k){try{return JSON.parse(localStorage.getItem('wk_'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('wk_'+k,JSON.stringify(v))}catch(e){}}};
 const sync=t=>{$('sync').textContent=t;const v=$('syncv');if(v)v.textContent=t};
 
@@ -358,10 +375,26 @@ function renderStats(){
   const all=sessions(),n={easy:0,ok:0,hard:0};
   all.forEach(l=>Object.values(l.ex).forEach(x=>{if(x.feel)n[x.feel]++}));
   $('tot').innerHTML=`<div><b>${all.length}</b><span>тренувань</span></div><div><b>${all.reduce((a,l)=>a+setsOf(l),0)}</b><span>підходів</span></div><div><b style="color:var(--yel)">${all.reduce((a,l)=>a+prsOf(l),0)}</b><span>рекордів ваги</span></div>`;
-  $('hist').innerHTML=all.length?all.slice(0,30).map(l=>{
+  let list=all.slice(0,30);
+  if(openH&&logs[openH]&&!list.some(l=>l.id===openH))list=[logs[openH],...list].sort((a,b)=>b.date.localeCompare(a.date));
+  $('hist').innerHTML=list.length?list.map(l=>{
     const m={easy:0,ok:0,hard:0};Object.values(l.ex).forEach(x=>{if(x.feel)m[x.feel]++});
-    return `<div class="hrow"><div><b>${esc(fmtDate(l.date))}</b><br><span class="note">${esc(dayName(l.day))} · ${setsOf(l)} підх.</span></div><div class="dots">${Object.keys(m).map(k=>`<span><i style="background:${FEEL[k].c};box-shadow:0 0 6px ${FEEL[k].c}"></i>${m[k]}</span>`).join('')}</div></div>`;
+    const op=openH===l.id;
+    return `<button class="hrow" aria-expanded="${op}" data-h="${esc(l.id)}"><div><b>${esc(fmtDate(l.date))}</b><br><span class="note">${esc(dayName(l.day))} · ${setsOf(l)} підх. · ${op?'згорнути':'змінити'}</span></div><div class="dots">${Object.keys(m).map(k=>`<span><i style="background:${FEEL[k].c};box-shadow:0 0 6px ${FEEL[k].c}"></i>${m[k]}</span>`).join('')}</div></button>${op?histEditor(l):''}`;
   }).join(''):'<p class="note">Тут зʼявляться твої тренування.</p>';
+}
+function exInfo(id){for(const d of prog.days){const e=d.ex.find(x=>x.id===id);if(e)return e}return null}
+function histEditor(l){
+  const day=prog.days.find(d=>d.id===l.day);
+  const ids=[...new Set([...(day?day.ex.map(e=>e.id):[]),...Object.keys(l.ex)])];
+  return `<div class="he">${ids.map(id=>{
+    const e=exInfo(id),x=l.ex[id]||{};
+    return `<div class="hx"><b>${esc(e?e.name:'Вправа')}</b><div class="hc">
+    <span class="step">Підходи <button data-hs="${esc(id)}:-1" aria-label="Мінус підхід">−</button><b>${x.done||0}</b><button data-hs="${esc(id)}:1" aria-label="Плюс підхід">+</button></span>
+    <span class="hw">Вага <input data-hw="${esc(id)}" inputmode="decimal" value="${esc(x.w??(e?e.w:''))}" placeholder="—"> кг</span></div>
+    <div class="hf">${Object.keys(FEEL).map(k=>`<button style="--c:${FEEL[k].c}" aria-pressed="${x.feel===k}" aria-label="${FEEL[k].t}" data-hfe="${esc(id)}:${k}">${face(k)}</button>`).join('')}</div></div>`;
+  }).join('')}
+  <div class="acts">${confirmDel?`<p class="cf">Видалити це тренування назавжди?</p><button class="btn del" data-hdelok="1">Так, видалити</button><button class="btn" data-hdelno="1">Ні</button>`:`<button class="btn main" data-hclose="1">Готово</button><button class="btn del" data-hdel="1">Видалити тренування</button>`}</div></div>`;
 }
 function renderProg(){
   if(!draft)draft=structuredClone(prog);
@@ -383,8 +416,8 @@ function render(){
 
 /* ---------- saving ---------- */
 const timers={};
-function saveSess(s){
-  const now=Date.now();if(!s.t0)s.t0=now;s.t1=now;
+function saveSess(s,keep){
+  const now=Date.now();if(!keep){if(!s.t0)s.t0=now;s.t1=now}
   logs[s.id]=s;ls.set('logs',logs);
   if(!col)return;
   clearTimeout(timers[s.id]);
@@ -404,13 +437,21 @@ function commit(){
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
   const ds=b.dataset;
-  if(ds.go){if(view==='prog'&&ds.go!=='prog')draft=null;view=ds.go;ls.set('view',view);render();scrollTo(0,0);return}
+  if(ds.go){if(view==='prog'&&ds.go!=='prog')draft=null;openH=null;confirmDel=false;view=ds.go;ls.set('view',view);render();scrollTo(0,0);return}
   if(ds.day!==undefined){cur=+ds.day;ls.set('cur',cur);render();return}
   if(ds.set){const [id,i]=ds.set.split(':'),s=structuredClone(sess()),st=s.ex[id]||{};const n=+i+1;st.done=st.done===n?n-1:n;const e=prog.days[cur].ex.find(x=>x.id===id);st.w=e?e.w:'';s.ex[id]=st;saveSess(s);renderTrain();return}
   if(ds.feel){const [id,k]=ds.feel.split(':'),s=structuredClone(sess()),st=s.ex[id]||{};const e=prog.days[cur].ex.find(x=>x.id===id);if(st.feel===k)delete st.feel;else st.feel=k;st.w=e?e.w:'';s.ex[id]=st;saveSess(s);renderTrain();return}
   if(ds.bkcopy){const t=JSON.stringify({v:2,prog,logs});const ok=()=>{$('bkmsg').textContent='Скопійовано: встав у Нотатки'};navigator.clipboard.writeText(t).then(ok).catch(()=>{$('bkr').hidden=false;$('bkt').value=t;$('bkt').select();$('bkmsg').textContent='Виділи текст і скопіюй вручну'});return}
   if(ds.bkshow){$('bkr').hidden=!$('bkr').hidden;return}
   if(ds.bkload){try{const o=JSON.parse($('bkt').value);if(!o.prog||!o.prog.days)throw 0;prog=o.prog;if(!prog.goal)prog.goal=4;logs=o.logs||{};custom=true;ls.set('prog',prog);ls.set('logs',logs);cur=0;$('bkr').hidden=true;$('bkt').value='';render();$('bkmsg').textContent='Дані відновлено'}catch(e){$('bkmsg').textContent='Не вдалося прочитати текст: перевір, що скопійовано повністю'}return}
+  if(ds.h){openH=openH===ds.h?null:ds.h;confirmDel=false;renderStats();return}
+  if(ds.hs||ds.hfe){const l=structuredClone(logs[openH]);if(!l)return;const [id,v]=(ds.hs||ds.hfe).split(':');const x=l.ex[id]||{};const e=exInfo(id);if(x.w===undefined)x.w=e?e.w:'';
+    if(ds.hs){const mx=Math.max(+(e&&e.sets)||12,x.done||0);x.done=Math.min(mx,Math.max(0,(x.done||0)+ +v))}else{if(x.feel===v)delete x.feel;else x.feel=v}
+    l.ex[id]=x;saveSess(l,true);renderStats();return}
+  if(ds.hclose){openH=null;confirmDel=false;renderStats();return}
+  if(ds.hdel){confirmDel=true;renderStats();return}
+  if(ds.hdelno){confirmDel=false;renderStats();return}
+  if(ds.hdelok){const id=openH;delete logs[id];ls.set('logs',logs);if(col)col.doc(id).delete().catch(()=>{});openH=null;confirmDel=false;renderStats();return}
   if(view!=='prog')return;
   const d=draft.days[cur];
   if(ds.pday!==undefined){cur=+ds.pday;renderProg()}
@@ -423,7 +464,9 @@ document.addEventListener('click',ev=>{
   else if(ds.save)commit();
 });
 document.addEventListener('input',ev=>{
-  const t=ev.target;if(view!=='prog'||!t.dataset.f||!draft)return;
+  const t=ev.target;
+  if(t.dataset.hw&&openH&&logs[openH]){const l=structuredClone(logs[openH]);const x=l.ex[t.dataset.hw]||{};x.w=t.value.trim();l.ex[t.dataset.hw]=x;saveSess(l,true);return}
+  if(view!=='prog'||!t.dataset.f||!draft)return;
   const d=draft.days[cur];
   if(t.dataset.f==='goal'){draft.goal=t.value;return}
   if(t.dataset.f==='dayname'){d.name=t.value;const tab=$('pdays').querySelector(`[data-pday="${cur}"]`);if(tab)tab.textContent=t.value;return}
