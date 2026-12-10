@@ -21,7 +21,8 @@
    LAYOUT: одна колонка до 640px, нижнє меню на 4 вкладки */
 :root{color-scheme:dark;--bg:#090b16;--card:#11131f;--card2:#161827;--ink:#eef3ff;--mute:#8a92ab;--line:#262a3d;--cy:#22e1f5;--yel:#ffe234;--pink:#ff2e88;--easy:#22e1f5;--ok:#ffe234;--hard:#ff2e88}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Exo 2",system-ui,sans-serif;overflow-x:clip}
+html{min-height:calc(100% + env(safe-area-inset-top));background:var(--bg)}
+body{min-height:100vh;min-height:100dvh;margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Exo 2",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{margin:0;line-height:1.1}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;border:0;padding:0}
@@ -41,21 +42,21 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;bo
 <body>
 
 <style>
-.hero{position:relative;height:clamp(300px,62vw,400px);overflow:hidden;background:#0a0c1a}
+.hero{position:relative;height:calc(clamp(330px,80vw,420px) + env(safe-area-inset-top));overflow:hidden;background:#0a0c1a}
 .hero img{position:absolute;right:0;top:0;height:100%;width:auto;max-width:none;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent,#000 30%);mask-image:linear-gradient(90deg,transparent,#000 30%)}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,var(--bg))}
-.hero .wrap{position:relative;z-index:1;height:100%;padding-top:calc(22px + env(safe-area-inset-top))}
-.slogan{font-family:"Permanent Marker",cursive;color:var(--yel);font-size:clamp(50px,14vw,78px);line-height:.86;transform:rotate(-8deg) skewX(-6deg);transform-origin:left;margin:18px 0 0 4px;text-shadow:0 0 18px rgba(255,226,52,.35),3px 3px 0 rgba(255,46,136,.55)}
+.hero .wrap{position:relative;z-index:1;height:100%;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:64px;display:flex;flex-direction:column;justify-content:space-between}
+.slogan{font-family:"Permanent Marker",cursive;color:var(--yel);font-size:clamp(42px,11.5vw,70px);line-height:.9;transform:rotate(-7deg);transform-origin:left;margin:26px 0 0 4px;max-width:70%;text-shadow:0 0 18px rgba(255,226,52,.35),3px 3px 0 rgba(255,46,136,.55)}
 .slogan span{display:block;padding-left:.5em}
-.tag{display:flex;gap:12px;align-items:center;margin-top:clamp(28px,7vw,48px);font-size:clamp(18px,4.6vw,22px);font-weight:500;line-height:1.2;max-width:12em}
+.tag{display:flex;gap:12px;align-items:center;margin:0;text-shadow:0 1px 8px #090b16;font-size:clamp(18px,4.6vw,22px);font-weight:500;line-height:1.2;max-width:12em}
 .tag::before{content:"";width:6px;height:44px;flex:none;background:var(--yel);transform:skewX(-22deg);box-shadow:0 0 10px var(--yel)}
-.gear{position:absolute;right:16px;top:calc(16px + env(safe-area-inset-top));width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:rgba(9,11,22,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:2}
+.gear{position:absolute;right:12px;top:calc(8px + env(safe-area-inset-top));width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:rgba(9,11,22,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:2}
 .gear svg{width:30px;height:30px;stroke:var(--cy);filter:drop-shadow(0 0 6px var(--cy))}
 main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 </style>
 
 <style>
-.stat{margin-top:-58px;position:relative;z-index:2}
+.stat{margin-top:-44px;position:relative;z-index:2}
 .stat .in{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;padding:18px;align-items:center}
 .ring{position:relative;width:132px;height:132px}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -220,7 +221,7 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 <style>
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(9,11,22,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .nav .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-.nb{display:grid;justify-items:center;gap:3px;padding:10px 0 8px;color:var(--mute);font-size:13px;font-weight:600;min-height:56px}
+.nb{display:grid;justify-items:center;gap:3px;padding:8px 0 4px;color:var(--mute);font-size:13px;font-weight:600;min-height:56px}
 .nb svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8}
 .nb[aria-current=page]{color:var(--yel)}
 .nb[aria-current=page] svg{filter:drop-shadow(0 0 6px var(--yel))}
@@ -312,7 +313,7 @@ function renderHome(){
   const per=Array.from({length:7},(_,i)=>{const d=new Date(ws);d.setDate(d.getDate()+i);const k=ymd(d);return {k,n:wk.filter(l=>l.date===k).reduce((a,l)=>a+setsOf(l),0)}});
   const mx=Math.max(1,...per.map(p=>p.n)),tk=today(),wsets=per.reduce((a,p)=>a+p.n,0);
   const C=2*Math.PI*54;
-  $('stat').innerHTML=`<div class="ring"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="54" fill="none" stroke="#252a40" stroke-width="10"/><circle cx="66" cy="66" r="54" fill="none" stroke="#ffe234" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*pct/100} ${C}" style="filter:drop-shadow(0 0 6px #ffe234)"/></svg><div class="v"><b>${pct}<small>%</small></b><span>тижневої<br>мети</span></div></div>
+  $('stat').innerHTML=`<div class="ring"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="54" fill="none" stroke="#252a40" stroke-width="10"/>${pct?`<circle cx="66" cy="66" r="54" fill="none" stroke="#ffe234" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*pct/100} ${C}" style="filter:drop-shadow(0 0 6px #ffe234)"/>`:''}</svg><div class="v"><b>${pct}<small>%</small></b><span>тижневої<br>мети</span></div></div>
   <div class="kpi"><div class="k">${ic('cal','#22e1f5')}<div><b>${wdays} / ${goal}</b><span>тренувань цього тижня</span></div></div><div class="k">${ic('fire','#ff8a2a')}<div><b>${wsets}</b><span>підходів за тиждень</span></div></div></div>
   <div class="bars" aria-label="Підходи по днях тижня">${per.map((p,i)=>`<div class="bc${p.k===tk?' t':''}"><i class="${p.n?'':'z'}" style="height:${p.n?Math.max(10,p.n/mx*100):6}%"></i><em>${['Пн','Вт','Ср','Чт','Пт','Сб','Нд'][i]}</em></div>`).join('')}</div>`;
   const L=all[0];
