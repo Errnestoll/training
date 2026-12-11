@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Мої тренування</title>
-<meta name="description" content="Особистий застосунок для тренувань у неоновому кіберпанк-стилі з ілюстрацією на нічному місті. Головний екран із кільцем тижневої мети, графіком підходів по днях, останнім тренуванням і досягненнями; окремі вкладки для тренування, статистики й програми. Під кожною вправою підходи й три обличчя: легко, норм, важко.">
+<meta name="description" content="Особистий застосунок для тренувань у неоновому кіберпанк-стилі з ілюстрацією на нічному місті. Головний екран із кільцем тижневої мети, графіком підходів по днях, останнім тренуванням і досягненнями; окремі вкладки для тренування, статистики й програми. Під кожною вправою підходи й три обличчя: легко, норм, важко; окремо кардіо з хвилинами й кілометрами.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -71,9 +71,15 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .k span{font-size:13px;color:var(--mute)}
 .bars{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:96px;padding-top:6px;border-top:1px solid var(--line)}
 .bc{display:grid;grid-template-rows:1fr auto;height:100%;justify-items:center;gap:4px}
-.bc i{align-self:end;width:min(22px,70%);background:linear-gradient(180deg,var(--cy),rgba(34,225,245,.55));border-radius:3px 3px 0 0;box-shadow:0 0 10px rgba(34,225,245,.35);min-height:4px}
+.bc .bp{display:flex;gap:3px;align-items:flex-end;justify-content:center;height:100%;width:100%}
+.bc i{width:min(11px,38%);background:linear-gradient(180deg,var(--cy),rgba(34,225,245,.55));border-radius:3px 3px 0 0;box-shadow:0 0 10px rgba(34,225,245,.35);min-height:4px}
 .bc i.z{background:#2a3048;box-shadow:none}
-.bc.t i{background:var(--yel);box-shadow:0 0 12px rgba(255,226,52,.5)}
+.bc i.cd{background:linear-gradient(180deg,var(--pink),rgba(255,46,136,.5));box-shadow:0 0 10px rgba(255,46,136,.35)}
+.bc i.z{background:#2a3048!important;box-shadow:none!important}
+.leg{grid-column:1/-1;display:flex;gap:16px;justify-content:center;margin:0;font-size:12px;color:var(--mute)}
+.leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--cy);vertical-align:middle}
+.leg i.cd{background:var(--pink)}
+.bc.t i:not(.cd):not(.z){background:var(--yel);box-shadow:0 0 12px rgba(255,226,52,.5)}
 .bc em{font-style:normal;font-size:13px;font-weight:600}
 .bc.t em{color:var(--yel)}
 @media(min-width:560px){.stat .in{grid-template-columns:auto minmax(0,1fr) minmax(0,1.3fr)}.bars{grid-column:auto;border:0;height:120px;padding:0}}
@@ -162,6 +168,15 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .face[aria-pressed=true] svg{transform:scale(1.1);filter:drop-shadow(0 0 6px var(--c))}
 .hint{font-size:13px;color:var(--mute);margin:12px 0 0}
 .hint.up{color:var(--yel);font-weight:600}
+.ctitle{font-size:21px;font-weight:700;margin:12px 0 -2px;color:var(--pink)}
+.chd{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.chd .hex{width:54px;height:54px;flex:none}
+.chd .spec{margin:2px 0 0}
+.cin{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;align-items:end;margin-bottom:14px}
+.cin label{display:grid;gap:3px;font-size:12px;color:var(--mute)}
+.cin input{font-size:18px;font-weight:700;padding:9px 10px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;width:100%;color:var(--yel)}
+.cin input:focus{border-color:var(--pink);outline:none}
+.ed select{font-size:16px;padding:10px;border:1.5px solid var(--line);background:var(--bg);min-height:44px;width:100%;border-radius:10px;color:var(--ink)}
 .empty{text-align:center;color:var(--mute);padding:32px 0}
 </style>
 <section class="view wrap vh" id="v-train" hidden>
@@ -194,9 +209,10 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .hw{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
 .hw input{width:76px;font-size:16px;padding:8px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;min-height:40px}
 .cf{color:var(--pink);font-weight:600;font-size:14px;width:100%}
-.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+.tot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+@media(min-width:560px){.tot{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .tot div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
-.tot b{display:block;font-size:24px;font-weight:800}
+.tot b{white-space:nowrap;display:block;font-size:24px;font-weight:800}
 .tot span{font-size:12px;color:var(--mute)}
 .bk{display:grid;gap:8px;margin-top:26px}
 .bk textarea{min-height:110px;font-size:13px;padding:10px;border:1.5px solid var(--line);background:var(--card);border-radius:10px;width:100%}
@@ -259,6 +275,8 @@ const DEF={goal:4,days:[
  {id:'d2',name:'День Б · спина',ex:[{id:'e5',name:'Тяга штанги в нахилі',sets:4,reps:'8',w:'45'},{id:'e6',name:'Підтягування',sets:3,reps:'6',w:''},{id:'e7',name:'Тяга верхнього блока',sets:3,reps:'12',w:'40'},{id:'e8',name:'Згинання на біцепс',sets:3,reps:'12',w:'10'}]},
  {id:'d3',name:'День В · ноги',ex:[{id:'e9',name:'Присідання зі штангою',sets:4,reps:'8',w:'60'},{id:'e10',name:'Румунська тяга',sets:3,reps:'10',w:'50'},{id:'e11',name:'Випади з гантелями',sets:3,reps:'10',w:'12'},{id:'e12',name:'Планка',sets:3,reps:'45 с',w:''}]}
 ]};
+DEF.days[0].cardio=[{id:'c1',type:'ellipse',min:'10',km:''}];DEF.days[1].cardio=[{id:'c2',type:'run',min:'15',km:'2'}];DEF.days[2].cardio=[{id:'c3',type:'bike',min:'15',km:'5'}];
+const CT={run:{t:'Біг',km:1},bike:{t:'Велосипед',km:1},stepper:{t:'Степер'},ellipse:{t:'Еліпс'}};
 const FEEL={easy:{t:'Легко',c:'#22e1f5'},ok:{t:'Норм',c:'#ffe234'},hard:{t:'Важко',c:'#ff2e88'}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -294,6 +312,10 @@ const ICON={
  star:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>',
  peak:'<path d="M2.5 19l6.5-11 4 6 2.5-3.5L21.5 19z"/><path d="M7.4 10.7l1.6 1.3 1.5-1.4"/>',
  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+ run:'<circle cx="14.5" cy="4.5" r="2"/><path d="M7 21l3.5-5.5 3 2.5v3.5M5 12.5l3.5-3.5h5l2.5 3.5h3M10.5 15.5l2.5-6.5"/>',
+ bike:'<circle cx="6" cy="16" r="3.8"/><circle cx="18" cy="16" r="3.8"/><path d="M6 16l3.5-7h6l2.5 7M9.5 9L12 16H6M13.5 6h3"/>',
+ stepper:'<path d="M3 20h5v-5h5v-5h5V5h3"/>',
+ ellipse:'<path d="M12 4v16M4 12c0-3 3.6-5 8-5s8 2 8 5-3.6 5-8 5-8-2-8-5z"/>',
  cup:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1.5A3 3 0 0 0 7 10.5M17 6h3v1.5a3 3 0 0 1-3 3M12 14v3.5M8.5 20.5h7M10 17.5h4"/>'
 };
 const ic=(n,c,s='')=>`<svg class="ic ${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linejoin="round">${ICON[n]}</svg>`;
@@ -302,7 +324,12 @@ const hex=(c,inner)=>`<div class="hex"><svg viewBox="0 0 64 64" aria-hidden="tru
 /* ---------- data helpers ---------- */
 const sid=()=>'s_'+today()+'_'+prog.days[cur].id;
 const sess=()=>logs[sid()]||{id:sid(),date:today(),day:prog.days[cur].id,ex:{}};
-const active=l=>l&&l.ex&&Object.values(l.ex).some(x=>x.feel||x.done);
+const active=l=>l&&((l.ex&&Object.values(l.ex).some(x=>x.feel||x.done))||(l.cd&&Object.values(l.cd).some(x=>x.feel||num(x.min)||num(x.km))));
+const cds=d=>d?(d.cardio||(d.cardio=[])):[];
+const cmin=l=>Object.values(l.cd||{}).reduce((a,x)=>a+(num(x.min)||0),0);
+const feelsOf=l=>[...Object.values(l.ex||{}),...Object.values(l.cd||{})];
+function cInfo(id){for(const d of prog.days){const c=cds(d).find(x=>x.id===id);if(c)return c}return null}
+function lastC(id){const me=sid();return Object.values(logs).filter(l=>l.id!==me&&l.cd&&l.cd[id]&&(num(l.cd[id].min)||num(l.cd[id].km))).sort((a,b)=>b.date.localeCompare(a.date))[0]}
 const setsOf=l=>Object.values(l.ex||{}).reduce((a,x)=>a+(x.done||0),0);
 const sessions=()=>Object.values(logs).filter(active).sort((a,b)=>(b.date+(b.t0||0)).localeCompare(a.date+(a.t0||0)));
 const dayName=id=>{const d=(draft||prog).days.find(x=>x.id===id);return d?d.name:'Тренування'};
@@ -327,19 +354,20 @@ function renderHome(){
   const wk=all.filter(l=>pd(l.date)>=ws);
   const wdays=new Set(wk.map(l=>l.date)).size;
   const goal=prog.goal||4,pct=Math.min(100,Math.round(wdays/goal*100));
-  const per=Array.from({length:7},(_,i)=>{const d=new Date(ws);d.setDate(d.getDate()+i);const k=ymd(d);return {k,n:wk.filter(l=>l.date===k).reduce((a,l)=>a+setsOf(l),0)}});
+  const per=Array.from({length:7},(_,i)=>{const d=new Date(ws);d.setDate(d.getDate()+i);const k=ymd(d);return {k,n:wk.filter(l=>l.date===k).reduce((a,l)=>a+setsOf(l),0),c:wk.filter(l=>l.date===k).reduce((a,l)=>a+cmin(l),0)}});
+  const cmx=Math.max(1,...per.map(p=>p.c)),wmin=Math.round(per.reduce((a,p)=>a+p.c,0));
   const mx=Math.max(1,...per.map(p=>p.n)),tk=today(),wsets=per.reduce((a,p)=>a+p.n,0);
   const C=2*Math.PI*54;
   $('stat').innerHTML=`<div class="ring"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="54" fill="none" stroke="#252a40" stroke-width="10"/>${pct?`<circle cx="66" cy="66" r="54" fill="none" stroke="#ffe234" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*pct/100} ${C}" style="filter:drop-shadow(0 0 6px #ffe234)"/>`:''}</svg><div class="v"><b>${pct}<small>%</small></b><span>тижневої<br>мети</span></div></div>
-  <div class="kpi"><div class="k">${ic('cal','#22e1f5')}<div><b>${wdays} / ${goal}</b><span>тренувань цього тижня</span></div></div><div class="k">${ic('fire','#ff8a2a')}<div><b>${wsets}</b><span>підходів за тиждень</span></div></div></div>
-  <div class="bars" aria-label="Підходи по днях тижня">${per.map((p,i)=>`<div class="bc${p.k===tk?' t':''}"><i class="${p.n?'':'z'}" style="height:${p.n?Math.max(10,p.n/mx*100):6}%"></i><em>${['Пн','Вт','Ср','Чт','Пт','Сб','Нд'][i]}</em></div>`).join('')}</div>`;
+  <div class="kpi"><div class="k">${ic('cal','#22e1f5')}<div><b>${wdays} / ${goal}</b><span>тренувань цього тижня</span></div></div><div class="k">${ic('fire','#ff8a2a')}<div><b>${wsets}</b><span>підходів за тиждень</span></div></div><div class="k">${ic('run','#ff2e88')}<div><b>${wmin} хв</b><span>кардіо за тиждень</span></div></div></div>
+  <div class="bars" aria-label="Підходи по днях тижня">${per.map((p,i)=>`<div class="bc${p.k===tk?' t':''}"><div class="bp"><i class="${p.n?'':'z'}" style="height:${p.n?Math.max(10,p.n/mx*100):6}%"></i><i class="cd${p.c?'':' z'}" style="height:${p.c?Math.max(10,p.c/cmx*100):6}%"></i></div><em>${['Пн','Вт','Ср','Чт','Пт','Сб','Нд'][i]}</em></div>`).join('')}</div><p class="leg"><span><i></i>підходи</span><span><i class="cd"></i>кардіо, хв</span></p>`;
   const L=all[0];
   if(L){
     const dur=L.t0&&L.t1?Math.max(1,Math.round((L.t1-L.t0)/60000)):null;
     const when=(L.date===tk?'Сьогодні':fmtDate(L.date))+(L.t0?', '+new Date(L.t0).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'}):'');
     const pr=prsOf(L),easy=Object.values(L.ex).filter(x=>x.feel==='easy').length;
     $('lastw').innerHTML=`<div class="last">${hex('#ff2e88',ic('db','#ff2e88'))}<div><h3>${esc(dayName(L.day))}</h3><div class="when">${ic('clock','#8a92ab').replace('class="ic ','style="width:16px;height:16px" class="')}${esc(when)}</div></div>
-    <div class="lm"><div><b>${dur?dur+' хв':'—'}</b><span>тривалість</span></div><div><b>${setsOf(L)}</b><span>підходів</span></div><div class="pr">${pr?`<b>Рекорд!</b><span style="color:var(--yel)">+вага в ${pr}</span>`:`<b style="color:var(--cy)">${easy}</b><span>легко</span>`}</div></div></div>`;
+    <div class="lm"><div><b>${dur?dur+' хв':'—'}</b><span>тривалість</span></div><div><b>${setsOf(L)}</b><span>підходів${cmin(L)?' · '+Math.round(cmin(L))+' хв кардіо':''}</span></div><div class="pr">${pr?`<b>Рекорд!</b><span style="color:var(--yel)">+вага в ${pr}</span>`:`<b style="color:var(--cy)">${easy}</b><span>легко</span>`}</div></div></div>`;
   }else $('lastw').innerHTML='<p class="note">Ще немає тренувань. Натисни кнопку нижче, і поїхали.</p>';
   $('startbtn').textContent=all.some(l=>l.date===tk)?'Продовжити тренування':'Почати тренування';
   const total=all.length,tsets=all.reduce((a,l)=>a+setsOf(l),0),anyPr=all.some(l=>prsOf(l)>0);
@@ -354,10 +382,11 @@ function renderTrain(){
   $('days').innerHTML=prog.days.map((d,i)=>`<button class="day" role="tab" aria-selected="${i===cur}" data-day="${i}">${esc(d.name)}</button>`).join('');
   $('note').hidden=custom;
   const day=prog.days[cur],s=sess();
-  const rated=day.ex.filter(e=>s.ex[e.id]&&s.ex[e.id].feel).length;
-  $('tbar').style.width=day.ex.length?(rated/day.ex.length*100)+'%':'0';
-  $('tcount').textContent=rated+'/'+day.ex.length;
-  if(!day.ex.length){$('list').innerHTML='<p class="empty">Тут ще немає вправ. Відкрий «Програму», щоб додати.</p>';return}
+  const cl=cds(day),scd=s.cd||{},tot=day.ex.length+cl.length;
+  const rated=day.ex.filter(e=>s.ex[e.id]&&s.ex[e.id].feel).length+cl.filter(c=>scd[c.id]&&scd[c.id].feel).length;
+  $('tbar').style.width=tot?(rated/tot*100)+'%':'0';
+  $('tcount').textContent=rated+'/'+tot;
+  if(!tot){$('list').innerHTML='<p class="empty">Тут ще немає вправ. Відкрий «Програму», щоб додати.</p>';return}
   $('list').innerHTML=day.ex.map(e=>{
     const st=s.ex[e.id]||{},done=st.done||0,L=lastFor(e.id);
     let hint='';
@@ -369,18 +398,24 @@ function renderTrain(){
     <div class="spec"><span><b>${esc(e.sets)}</b>підх.</span><span><b>${esc(e.reps)}</b>повт.</span><span>${e.w?`<b>${esc(e.w)}</b>кг`:'<b>—</b>власна вага'}</span></div>
     <div class="sets">${Array.from({length:+e.sets||0},(_,i)=>`<button class="seg" aria-pressed="${i<done}" aria-label="Підхід ${i+1}" data-set="${e.id}:${i}">${i+1}</button>`).join('')}<span class="lbl">${done}/${esc(e.sets)}</span></div>
     <div class="feel">${Object.keys(FEEL).map(k=>`<button class="face" style="--c:${FEEL[k].c}" aria-pressed="${st.feel===k}" data-feel="${e.id}:${k}">${face(k)}${FEEL[k].t}</button>`).join('')}</div>${hint}</div></article>`;
-  }).join('');
+  }).join('')+(cl.length?'<h2 class="ctitle">Кардіо</h2>'+cl.map(c=>{
+    const st=scd[c.id]||{},T=CT[c.type]||CT.run,P=lastC(c.id);
+    const hint=P?`<p class="hint">Минулого разу: ${esc(P.cd[c.id].min||'—')} хв${T.km&&P.cd[c.id].km?' · '+esc(P.cd[c.id].km)+' км':''} (${esc(fmtDate(P.date))})</p>`:'';
+    return `<article class="ex frame ch ${st.feel||''}"><div class="in ch"><div class="chd">${hex('#ff2e88',ic(c.type in CT?c.type:'run','#ff2e88'))}<div><h3>${T.t}</h3><div class="spec"><span>план <b>${esc(c.min||'—')}</b>хв</span>${T.km&&c.km?`<span><b>${esc(c.km)}</b>км</span>`:''}</div></div></div>
+    <div class="cin"><label>Хвилини<input data-cm="${c.id}" inputmode="decimal" value="${esc(st.min??'')}" placeholder="${esc(c.min||'')}"></label>${T.km?`<label>Км<input data-ck="${c.id}" inputmode="decimal" value="${esc(st.km??'')}" placeholder="${esc(c.km||'')}"></label>`:''}<button class="btn" data-cplan="${c.id}">Як у плані</button></div>
+    <div class="feel">${Object.keys(FEEL).map(k=>`<button class="face" style="--c:${FEEL[k].c}" aria-pressed="${st.feel===k}" data-cfeel="${c.id}:${k}">${face(k)}${FEEL[k].t}</button>`).join('')}</div>${hint}</div></article>`;
+  }).join(''):'');
 }
 function renderStats(){
   const all=sessions(),n={easy:0,ok:0,hard:0};
   all.forEach(l=>Object.values(l.ex).forEach(x=>{if(x.feel)n[x.feel]++}));
-  $('tot').innerHTML=`<div><b>${all.length}</b><span>тренувань</span></div><div><b>${all.reduce((a,l)=>a+setsOf(l),0)}</b><span>підходів</span></div><div><b style="color:var(--yel)">${all.reduce((a,l)=>a+prsOf(l),0)}</b><span>рекордів ваги</span></div>`;
+  $('tot').innerHTML=`<div><b>${all.length}</b><span>тренувань</span></div><div><b>${all.reduce((a,l)=>a+setsOf(l),0)}</b><span>підходів</span></div><div><b style="color:var(--yel)">${all.reduce((a,l)=>a+prsOf(l),0)}</b><span>рекордів ваги</span></div><div><b style="color:var(--pink)">${Math.round(all.reduce((a,l)=>a+cmin(l),0))}</b><span>хв кардіо</span></div>`;
   let list=all.slice(0,30);
   if(openH&&logs[openH]&&!list.some(l=>l.id===openH))list=[logs[openH],...list].sort((a,b)=>b.date.localeCompare(a.date));
   $('hist').innerHTML=list.length?list.map(l=>{
-    const m={easy:0,ok:0,hard:0};Object.values(l.ex).forEach(x=>{if(x.feel)m[x.feel]++});
+    const m={easy:0,ok:0,hard:0};feelsOf(l).forEach(x=>{if(x.feel)m[x.feel]++});
     const op=openH===l.id;
-    return `<button class="hrow" aria-expanded="${op}" data-h="${esc(l.id)}"><div><b>${esc(fmtDate(l.date))}</b><br><span class="note">${esc(dayName(l.day))} · ${setsOf(l)} підх. · ${op?'згорнути':'змінити'}</span></div><div class="dots">${Object.keys(m).map(k=>`<span><i style="background:${FEEL[k].c};box-shadow:0 0 6px ${FEEL[k].c}"></i>${m[k]}</span>`).join('')}</div></button>${op?histEditor(l):''}`;
+    return `<button class="hrow" aria-expanded="${op}" data-h="${esc(l.id)}"><div><b>${esc(fmtDate(l.date))}</b><br><span class="note">${esc(dayName(l.day))} · ${setsOf(l)} підх.${cmin(l)?' · '+Math.round(cmin(l))+' хв кардіо':''} · ${op?'згорнути':'змінити'}</span></div><div class="dots">${Object.keys(m).map(k=>`<span><i style="background:${FEEL[k].c};box-shadow:0 0 6px ${FEEL[k].c}"></i>${m[k]}</span>`).join('')}</div></button>${op?histEditor(l):''}`;
   }).join(''):'<p class="note">Тут зʼявляться твої тренування.</p>';
 }
 function exInfo(id){for(const d of prog.days){const e=d.ex.find(x=>x.id===id);if(e)return e}return null}
@@ -393,6 +428,10 @@ function histEditor(l){
     <span class="step">Підходи <button data-hs="${esc(id)}:-1" aria-label="Мінус підхід">−</button><b>${x.done||0}</b><button data-hs="${esc(id)}:1" aria-label="Плюс підхід">+</button></span>
     <span class="hw">Вага <input data-hw="${esc(id)}" inputmode="decimal" value="${esc(x.w??(e?e.w:''))}" placeholder="—"> кг</span></div>
     <div class="hf">${Object.keys(FEEL).map(k=>`<button style="--c:${FEEL[k].c}" aria-pressed="${x.feel===k}" aria-label="${FEEL[k].t}" data-hfe="${esc(id)}:${k}">${face(k)}</button>`).join('')}</div></div>`;
+  }).join('')}${[...new Set([...cds(day).map(c=>c.id),...Object.keys(l.cd||{})])].map(id=>{
+    const c=cInfo(id),x=(l.cd||{})[id]||{},T=CT[c&&c.type]||{t:'Кардіо',km:1};
+    return `<div class="hx"><b>${T.t}</b><div class="hc"><span class="hw">Хв <input data-hcm="${esc(id)}" inputmode="decimal" value="${esc(x.min??'')}" placeholder="—"></span>${T.km?`<span class="hw">Км <input data-hck="${esc(id)}" inputmode="decimal" value="${esc(x.km??'')}" placeholder="—"></span>`:''}</div>
+    <div class="hf">${Object.keys(FEEL).map(k=>`<button style="--c:${FEEL[k].c}" aria-pressed="${x.feel===k}" aria-label="${FEEL[k].t}" data-hcf="${esc(id)}:${k}">${face(k)}</button>`).join('')}</div></div>`;
   }).join('')}
   <div class="acts">${confirmDel?`<p class="cf">Видалити це тренування назавжди?</p><button class="btn del" data-hdelok="1">Так, видалити</button><button class="btn" data-hdelno="1">Ні</button>`:`<button class="btn main" data-hclose="1">Готово</button><button class="btn del" data-hdel="1">Видалити тренування</button>`}</div></div>`;
 }
@@ -406,7 +445,10 @@ function renderProg(){
    d.ex.map((e,i)=>`<div class="ed"><label>Вправа<input data-f="name" data-i="${i}" value="${esc(e.name)}" placeholder="Назва вправи"></label>
    <div class="row"><label>Підходи<input data-f="sets" data-i="${i}" inputmode="numeric" value="${esc(e.sets)}"></label><label>Повторення<input data-f="reps" data-i="${i}" value="${esc(e.reps)}"></label><label>Вага, кг<input data-f="w" data-i="${i}" inputmode="decimal" value="${esc(e.w)}" placeholder="—"></label></div>
    <div class="acts"><button class="btn" data-mv="${i}:-1" ${i?'':'disabled'} aria-label="Вище">↑</button><button class="btn" data-mv="${i}:1" ${i<d.ex.length-1?'':'disabled'} aria-label="Нижче">↓</button><button class="btn del" data-delex="${i}">Видалити</button></div></div>`).join('')+
-   `<div class="acts"><button class="btn" data-addex="1">+ Вправа</button><button class="btn" data-cancel="1">Скасувати зміни</button><button class="btn main" data-save="1">Зберегти</button></div><p class="sync" id="syncv"></p>`;
+   (cds(d).length?'<h2 class="ctitle">Кардіо</h2>':'')+cds(d).map((c,i)=>`<div class="ed"><label>Тип<select data-f="ctype" data-i="${i}">${Object.entries(CT).map(([k,v])=>`<option value="${k}" ${c.type===k?'selected':''}>${v.t}</option>`).join('')}</select></label>
+   <div class="row"><label>Хвилини<input data-f="cmin" data-i="${i}" inputmode="decimal" value="${esc(c.min)}"></label>${(CT[c.type]||{}).km?`<label>Км<input data-f="ckm" data-i="${i}" inputmode="decimal" value="${esc(c.km)}" placeholder="—"></label>`:''}</div>
+   <div class="acts"><button class="btn del" data-delc="${i}">Видалити</button></div></div>`).join('')+
+   `<div class="acts"><button class="btn" data-addex="1">+ Вправа</button><button class="btn" data-addc="1">+ Кардіо</button><button class="btn" data-cancel="1">Скасувати зміни</button><button class="btn main" data-save="1">Зберегти</button></div><p class="sync" id="syncv"></p>`;
 }
 function render(){
   for(const v of ['home','train','stats','prog'])$('v-'+v).hidden=v!==view;
@@ -429,7 +471,7 @@ function saveProg(){
   else sync('Програму збережено');
 }
 function commit(){
-  draft.days.forEach(d=>{d.name=d.name.trim()||'День';d.ex=d.ex.filter(e=>e.name.trim());d.ex.forEach(e=>{if(!e.sets)e.sets=1;if(!e.reps)e.reps='—'})});
+  draft.days.forEach(d=>{d.name=d.name.trim()||'День';d.ex=d.ex.filter(e=>e.name.trim());d.cardio=cds(d).map(c=>({...c,min:c.min||'10',km:(CT[c.type]||{}).km?c.km:''}));d.ex.forEach(e=>{if(!e.sets)e.sets=1;if(!e.reps)e.reps='—'})});
   draft.goal=Math.min(Math.max(parseInt(draft.goal,10)||4,1),7);
   prog=draft;draft=null;cur=Math.min(cur,prog.days.length-1);saveProg();view='train';ls.set('view',view);render();scrollTo(0,0);
 }
@@ -448,6 +490,10 @@ document.addEventListener('click',ev=>{
   if(ds.hs||ds.hfe){const l=structuredClone(logs[openH]);if(!l)return;const [id,v]=(ds.hs||ds.hfe).split(':');const x=l.ex[id]||{};const e=exInfo(id);if(x.w===undefined)x.w=e?e.w:'';
     if(ds.hs){const mx=Math.max(+(e&&e.sets)||12,x.done||0);x.done=Math.min(mx,Math.max(0,(x.done||0)+ +v))}else{if(x.feel===v)delete x.feel;else x.feel=v}
     l.ex[id]=x;saveSess(l,true);renderStats();return}
+  if(ds.cfeel||ds.cplan){const s=structuredClone(sess());s.cd=s.cd||{};const [id,k]=(ds.cfeel||ds.cplan).split(':');const x=s.cd[id]||{};
+    if(ds.cfeel){if(x.feel===k)delete x.feel;else x.feel=k}else{const c=cInfo(id);if(c){x.min=c.min;if((CT[c.type]||{}).km)x.km=c.km}}
+    s.cd[id]=x;saveSess(s);renderTrain();return}
+  if(ds.hcf){const l=structuredClone(logs[openH]);if(!l)return;l.cd=l.cd||{};const [id,k]=ds.hcf.split(':');const x=l.cd[id]||{};if(x.feel===k)delete x.feel;else x.feel=k;l.cd[id]=x;saveSess(l,true);renderStats();return}
   if(ds.hclose){openH=null;confirmDel=false;renderStats();return}
   if(ds.hdel){confirmDel=true;renderStats();return}
   if(ds.hdelno){confirmDel=false;renderStats();return}
@@ -457,8 +503,10 @@ document.addEventListener('click',ev=>{
   if(ds.pday!==undefined){cur=+ds.pday;renderProg()}
   else if(ds.addex){d.ex.push({id:'e'+uid8(),name:'',sets:3,reps:'10',w:''});renderProg();const ins=$('plist').querySelectorAll('input[data-f=name]');ins[ins.length-1].focus()}
   else if(ds.delex){d.ex.splice(+ds.delex,1);renderProg()}
+  else if(ds.addc){cds(d).push({id:'c'+uid8(),type:'ellipse',min:'10',km:''});renderProg()}
+  else if(ds.delc){cds(d).splice(+ds.delc,1);renderProg()}
   else if(ds.mv){const [i,dir]=ds.mv.split(':').map(Number);const [x]=d.ex.splice(i,1);d.ex.splice(i+dir,0,x);renderProg()}
-  else if(ds.addday){draft.days.push({id:'d'+uid8(),name:'Новий день',ex:[]});cur=draft.days.length-1;renderProg()}
+  else if(ds.addday){draft.days.push({id:'d'+uid8(),name:'Новий день',ex:[],cardio:[]});cur=draft.days.length-1;renderProg()}
   else if(ds.delday){draft.days.splice(cur,1);cur=Math.max(0,cur-1);renderProg()}
   else if(ds.cancel){draft=null;renderProg();sync('Зміни скасовано')}
   else if(ds.save)commit();
@@ -466,10 +514,13 @@ document.addEventListener('click',ev=>{
 document.addEventListener('input',ev=>{
   const t=ev.target;
   if(t.dataset.hw&&openH&&logs[openH]){const l=structuredClone(logs[openH]);const x=l.ex[t.dataset.hw]||{};x.w=t.value.trim();l.ex[t.dataset.hw]=x;saveSess(l,true);return}
+  if(t.dataset.hcm||t.dataset.hck){if(!openH||!logs[openH])return;const l=structuredClone(logs[openH]);l.cd=l.cd||{};const id=t.dataset.hcm||t.dataset.hck;const x=l.cd[id]||{};x[t.dataset.hcm?'min':'km']=t.value.trim();l.cd[id]=x;saveSess(l,true);return}
+  if(t.dataset.cm||t.dataset.ck){const s=structuredClone(sess());s.cd=s.cd||{};const id=t.dataset.cm||t.dataset.ck;const x=s.cd[id]||{};x[t.dataset.cm?'min':'km']=t.value.trim();s.cd[id]=x;saveSess(s);return}
   if(view!=='prog'||!t.dataset.f||!draft)return;
   const d=draft.days[cur];
   if(t.dataset.f==='goal'){draft.goal=t.value;return}
   if(t.dataset.f==='dayname'){d.name=t.value;const tab=$('pdays').querySelector(`[data-pday="${cur}"]`);if(tab)tab.textContent=t.value;return}
+  if(t.dataset.f==='ctype'||t.dataset.f==='cmin'||t.dataset.f==='ckm'){const c=cds(d)[+t.dataset.i];if(t.dataset.f==='ctype'){c.type=t.value;if(!CT[c.type].km)c.km='';renderProg()}else c[t.dataset.f==='cmin'?'min':'km']=t.value.trim();return}
   const e=d.ex[+t.dataset.i];
   if(t.dataset.f==='sets'){const n=parseInt(t.value,10);e.sets=isNaN(n)?'':Math.min(Math.max(n,1),12)}
   else e[t.dataset.f]=t.value.trim();
