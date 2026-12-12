@@ -177,14 +177,37 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .cin input{font-size:18px;font-weight:700;padding:9px 10px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;width:100%;color:var(--yel)}
 .cin input:focus{border-color:var(--pink);outline:none}
 .ed select{font-size:16px;padding:10px;border:1.5px solid var(--line);background:var(--bg);min-height:44px;width:100%;border-radius:10px;color:var(--ink)}
+.wl{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap;color:var(--mute)}
+.wi{width:4.6ch;min-width:60px;background:transparent;border:0;border-bottom:1.5px dashed rgba(255,226,52,.6);color:var(--yel);font-size:22px;font-weight:800;padding:0 2px;text-align:center;border-radius:0}
+.wi:focus{outline:none;border-bottom-color:var(--yel);background:rgba(255,226,52,.08)}
+.ask{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-size:14px}
+.ask .btn{min-height:40px;padding:6px 14px}
+.live{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:15px}
+.live i{width:10px;height:10px;border-radius:50%;background:var(--pink);box-shadow:0 0 8px var(--pink);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.live b{font-variant-numeric:tabular-nums;color:var(--cy)}
+.live.done{color:var(--mute)}
+.live .link{margin-left:auto;min-height:32px}
+.fin{background:var(--pink);color:#fff;box-shadow:0 0 18px rgba(255,46,136,.4);margin-top:16px}
+.sum{position:fixed;inset:0;z-index:20;background:rgba(5,6,12,.8);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center;padding:20px}
+.sum[hidden]{display:none}
+.sum .in{padding:22px;display:grid;gap:14px;text-align:center}
+.sum h2{font-family:"Permanent Marker",cursive;color:var(--yel);font-size:36px;font-weight:400}
+.sg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sg div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}
+.sg b{display:block;font-size:22px;white-space:nowrap}
+.sg span{font-size:12px;color:var(--mute)}
+.hw input[type=time]{width:132px}
 .empty{text-align:center;color:var(--mute);padding:32px 0}
 </style>
 <section class="view wrap vh" id="v-train" hidden>
   <h1>Тренування</h1>
   <div class="days" id="days" role="tablist"></div>
   <div class="tp"><div class="pbar"><i id="tbar" style="width:0"></i></div><b id="tcount">0/0</b></div>
+  <div id="ses"></div>
   <p class="note" id="note" style="margin-bottom:10px">Програма-приклад: відкрий «Програму» внизу, щоб вписати свої вправи.</p>
   <div class="list" id="list" aria-live="polite"></div>
+  <div id="finbox"></div>
 </section>
 
 <style>
@@ -260,6 +283,7 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .nb[aria-current=page] svg{filter:drop-shadow(0 0 6px var(--yel))}
 .sync{font-size:12px;color:var(--mute);text-align:center;margin:24px 0 0}
 </style>
+<div class="sum" id="sum" hidden></div>
 <nav class="nav"><div class="wrap">
   <button class="nb" data-go="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Головна</button>
   <button class="nb" data-go="train"><svg viewBox="0 0 24 24"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>Тренування</button>
@@ -287,7 +311,11 @@ const fmtDate=s=>pd(s).toLocaleDateString('uk-UA',{weekday:'short',day:'numeric'
 const uid8=()=>Math.random().toString(36).slice(2,10);
 const num=w=>{const n=parseFloat(String(w||'').replace(',','.'));return isNaN(n)?null:n};
 
-let prog=null,custom=false,logs={},cur=0,view='home',draft=null,col=null,openH=null,confirmDel=false;
+let prog=null,custom=false,logs={},cur=0,view='home',draft=null,col=null,openH=null,confirmDel=false,askW=null;
+const pad=n=>String(n).padStart(2,'0');
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const dur=ms=>{const t=Math.max(0,Math.floor(ms/1000));return Math.floor(t/3600)+':'+pad(Math.floor(t%3600/60))+':'+pad(t%60)};
+const mins=s=>s.t0&&s.t1?Math.max(1,Math.round((s.t1-s.t0)/60000)):0;
 const ls={get(k){try{return JSON.parse(localStorage.getItem('wk_'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('wk_'+k,JSON.stringify(v))}catch(e){}}};
 const sync=t=>{$('sync').textContent=t;const v=$('syncv');if(v)v.textContent=t};
 
@@ -388,16 +416,16 @@ function renderTrain(){
   $('tcount').textContent=rated+'/'+tot;
   if(!tot){$('list').innerHTML='<p class="empty">Тут ще немає вправ. Відкрий «Програму», щоб додати.</p>';return}
   $('list').innerHTML=day.ex.map(e=>{
-    const st=s.ex[e.id]||{},done=st.done||0,L=lastFor(e.id);
+    const st=s.ex[e.id]||{},done=st.done||0,L=lastFor(e.id),ew=st.wset?st.w:e.w;
     let hint='';
     if(L.length){
       const l=L[0].ex[e.id];
       hint=L.length>1&&L.every(x=>x.ex[e.id].feel==='easy')?'<p class="hint up">Двічі поспіль легко. Час додати вагу.</p>':`<p class="hint">Минулого разу: ${FEEL[l.feel].t.toLowerCase()}${l.w?' · '+esc(l.w)+' кг':''} (${esc(fmtDate(L[0].date))})</p>`;
     }
     return `<article class="ex frame ch ${st.feel||''}"><div class="in ch"><h3>${esc(e.name)}</h3>
-    <div class="spec"><span><b>${esc(e.sets)}</b>підх.</span><span><b>${esc(e.reps)}</b>повт.</span><span>${e.w?`<b>${esc(e.w)}</b>кг`:'<b>—</b>власна вага'}</span></div>
+    <div class="spec"><span><b>${esc(e.sets)}</b>підх.</span><span><b>${esc(e.reps)}</b>повт.</span><label class="wl"><input class="wi" data-wt="${e.id}" inputmode="decimal" value="${esc(ew)}" placeholder="—" aria-label="Вага, кг">кг</label></div>
     <div class="sets">${Array.from({length:+e.sets||0},(_,i)=>`<button class="seg" aria-pressed="${i<done}" aria-label="Підхід ${i+1}" data-set="${e.id}:${i}">${i+1}</button>`).join('')}<span class="lbl">${done}/${esc(e.sets)}</span></div>
-    <div class="feel">${Object.keys(FEEL).map(k=>`<button class="face" style="--c:${FEEL[k].c}" aria-pressed="${st.feel===k}" data-feel="${e.id}:${k}">${face(k)}${FEEL[k].t}</button>`).join('')}</div>${hint}</div></article>`;
+    <div class="feel">${Object.keys(FEEL).map(k=>`<button class="face" style="--c:${FEEL[k].c}" aria-pressed="${st.feel===k}" data-feel="${e.id}:${k}">${face(k)}${FEEL[k].t}</button>`).join('')}</div>${hint}${askW&&askW.id===e.id?`<div class="ask">Оновити вагу в програмі на ${esc(askW.v)} кг?<button class="btn main" data-wyes="1">Так</button><button class="btn" data-wno="1">Ні</button></div>`:''}</div></article>`;
   }).join('')+(cl.length?'<h2 class="ctitle">Кардіо</h2>'+cl.map(c=>{
     const st=scd[c.id]||{},T=CT[c.type]||CT.run,P=lastC(c.id);
     const hint=P?`<p class="hint">Минулого разу: ${esc(P.cd[c.id].min||'—')} хв${T.km&&P.cd[c.id].km?' · '+esc(P.cd[c.id].km)+' км':''} (${esc(fmtDate(P.date))})</p>`:'';
@@ -405,7 +433,24 @@ function renderTrain(){
     <div class="cin"><label>Хвилини<input data-cm="${c.id}" inputmode="decimal" value="${esc(st.min??'')}" placeholder="${esc(c.min||'')}"></label>${T.km?`<label>Км<input data-ck="${c.id}" inputmode="decimal" value="${esc(st.km??'')}" placeholder="${esc(c.km||'')}"></label>`:''}<button class="btn" data-cplan="${c.id}">Як у плані</button></div>
     <div class="feel">${Object.keys(FEEL).map(k=>`<button class="face" style="--c:${FEEL[k].c}" aria-pressed="${st.feel===k}" data-cfeel="${c.id}:${k}">${face(k)}${FEEL[k].t}</button>`).join('')}</div>${hint}</div></article>`;
   }).join(''):'');
+  renderSes();
 }
+function renderSes(){
+  const s=logs[sid()];
+  if(!s||!s.t0){$('ses').innerHTML='<button class="start ch" style="--k:12px;margin:0 0 12px" data-start="1">Почати тренування</button>';$('finbox').innerHTML='';return}
+  if(!s.fin){$('ses').innerHTML=`<div class="live"><i></i>Тренування з ${hm(s.t0)} · <b id="clock">${dur(Date.now()-s.t0)}</b></div>`;$('finbox').innerHTML='<button class="start ch fin" style="--k:12px" data-finish="1">Завершити тренування</button>';return}
+  $('ses').innerHTML=`<div class="live done">Завершено: ${hm(s.t0)}–${hm(s.t1)} · ${mins(s)} хв<button class="link" data-resume="1">Продовжити</button></div>`;$('finbox').innerHTML='';
+}
+function showSum(s){
+  const m={easy:0,ok:0,hard:0};feelsOf(s).forEach(x=>{if(x.feel)m[x.feel]++});
+  const pr=prsOf(s);
+  $('sum').innerHTML=`<div class="frame ch" style="width:min(420px,100%)"><div class="in ch"><h2>Готово!</h2><p class="note">${esc(dayName(s.day))} · ${hm(s.t0)}–${hm(s.t1)}</p>
+  <div class="sg"><div><b>${mins(s)} хв</b><span>тривалість</span></div><div><b>${setsOf(s)}</b><span>підходів</span></div><div><b style="color:var(--pink)">${Math.round(cmin(s))} хв</b><span>кардіо</span></div><div><b style="color:var(--yel)">${pr}</b><span>рекордів ваги</span></div></div>
+  <div class="dots" style="justify-content:center">${Object.keys(m).map(k=>`<span><i style="background:${FEEL[k].c};box-shadow:0 0 6px ${FEEL[k].c}"></i>${m[k]} ${FEEL[k].t.toLowerCase()}</span>`).join('')}</div>
+  <button class="start ch" style="--k:12px;margin:0" data-go="home">На головну</button><button class="link" data-sumx="1">Закрити</button></div></div>`;
+  $('sum').hidden=false;
+}
+setInterval(()=>{const c=$('clock');if(!c)return;const s=logs[sid()];if(s&&s.t0&&!s.fin)c.textContent=dur(Date.now()-s.t0)},1000);
 function renderStats(){
   const all=sessions(),n={easy:0,ok:0,hard:0};
   all.forEach(l=>Object.values(l.ex).forEach(x=>{if(x.feel)n[x.feel]++}));
@@ -415,14 +460,14 @@ function renderStats(){
   $('hist').innerHTML=list.length?list.map(l=>{
     const m={easy:0,ok:0,hard:0};feelsOf(l).forEach(x=>{if(x.feel)m[x.feel]++});
     const op=openH===l.id;
-    return `<button class="hrow" aria-expanded="${op}" data-h="${esc(l.id)}"><div><b>${esc(fmtDate(l.date))}</b><br><span class="note">${esc(dayName(l.day))} · ${setsOf(l)} підх.${cmin(l)?' · '+Math.round(cmin(l))+' хв кардіо':''} · ${op?'згорнути':'змінити'}</span></div><div class="dots">${Object.keys(m).map(k=>`<span><i style="background:${FEEL[k].c};box-shadow:0 0 6px ${FEEL[k].c}"></i>${m[k]}</span>`).join('')}</div></button>${op?histEditor(l):''}`;
+    return `<button class="hrow" aria-expanded="${op}" data-h="${esc(l.id)}"><div><b>${esc(fmtDate(l.date))}</b><br><span class="note">${l.t0>1e12?hm(l.t0)+(l.t1?'–'+hm(l.t1):'')+' · ':''}${esc(dayName(l.day))} · ${setsOf(l)} підх.${cmin(l)?' · '+Math.round(cmin(l))+' хв кардіо':''} · ${op?'згорнути':'змінити'}</span></div><div class="dots">${Object.keys(m).map(k=>`<span><i style="background:${FEEL[k].c};box-shadow:0 0 6px ${FEEL[k].c}"></i>${m[k]}</span>`).join('')}</div></button>${op?histEditor(l):''}`;
   }).join(''):'<p class="note">Тут зʼявляться твої тренування.</p>';
 }
 function exInfo(id){for(const d of prog.days){const e=d.ex.find(x=>x.id===id);if(e)return e}return null}
 function histEditor(l){
   const day=prog.days.find(d=>d.id===l.day);
   const ids=[...new Set([...(day?day.ex.map(e=>e.id):[]),...Object.keys(l.ex)])];
-  return `<div class="he">${ids.map(id=>{
+  return `<div class="he"><div class="hc"><span class="hw">Початок <input type="time" data-ht="t0" value="${l.t0>1e12?hm(l.t0):''}"></span><span class="hw">Кінець <input type="time" data-ht="t1" value="${l.t1>1e12?hm(l.t1):''}"></span></div>${ids.map(id=>{
     const e=exInfo(id),x=l.ex[id]||{};
     return `<div class="hx"><b>${esc(e?e.name:'Вправа')}</b><div class="hc">
     <span class="step">Підходи <button data-hs="${esc(id)}:-1" aria-label="Мінус підхід">−</button><b>${x.done||0}</b><button data-hs="${esc(id)}:1" aria-label="Плюс підхід">+</button></span>
@@ -459,7 +504,7 @@ function render(){
 /* ---------- saving ---------- */
 const timers={};
 function saveSess(s,keep){
-  const now=Date.now();if(!keep){if(!s.t0)s.t0=now;s.t1=now}
+  const now=Date.now();if(!keep){if(!s.t0)s.t0=now;if(!s.fin)s.t1=now}
   logs[s.id]=s;ls.set('logs',logs);
   if(!col)return;
   clearTimeout(timers[s.id]);
@@ -479,10 +524,10 @@ function commit(){
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
   const ds=b.dataset;
-  if(ds.go){if(view==='prog'&&ds.go!=='prog')draft=null;openH=null;confirmDel=false;view=ds.go;ls.set('view',view);render();scrollTo(0,0);return}
+  if(ds.go){$('sum').hidden=true;askW=null;if(view==='prog'&&ds.go!=='prog')draft=null;openH=null;confirmDel=false;view=ds.go;ls.set('view',view);render();scrollTo(0,0);return}
   if(ds.day!==undefined){cur=+ds.day;ls.set('cur',cur);render();return}
-  if(ds.set){const [id,i]=ds.set.split(':'),s=structuredClone(sess()),st=s.ex[id]||{};const n=+i+1;st.done=st.done===n?n-1:n;const e=prog.days[cur].ex.find(x=>x.id===id);st.w=e?e.w:'';s.ex[id]=st;saveSess(s);renderTrain();return}
-  if(ds.feel){const [id,k]=ds.feel.split(':'),s=structuredClone(sess()),st=s.ex[id]||{};const e=prog.days[cur].ex.find(x=>x.id===id);if(st.feel===k)delete st.feel;else st.feel=k;st.w=e?e.w:'';s.ex[id]=st;saveSess(s);renderTrain();return}
+  if(ds.set){const [id,i]=ds.set.split(':'),s=structuredClone(sess()),st=s.ex[id]||{};const n=+i+1;st.done=st.done===n?n-1:n;const e=prog.days[cur].ex.find(x=>x.id===id);if(!st.wset)st.w=e?e.w:'';s.ex[id]=st;saveSess(s);renderTrain();return}
+  if(ds.feel){const [id,k]=ds.feel.split(':'),s=structuredClone(sess()),st=s.ex[id]||{};const e=prog.days[cur].ex.find(x=>x.id===id);if(st.feel===k)delete st.feel;else st.feel=k;if(!st.wset)st.w=e?e.w:'';s.ex[id]=st;saveSess(s);renderTrain();return}
   if(ds.bkcopy){const t=JSON.stringify({v:2,prog,logs});const ok=()=>{$('bkmsg').textContent='Скопійовано: встав у Нотатки'};navigator.clipboard.writeText(t).then(ok).catch(()=>{$('bkr').hidden=false;$('bkt').value=t;$('bkt').select();$('bkmsg').textContent='Виділи текст і скопіюй вручну'});return}
   if(ds.bkshow){$('bkr').hidden=!$('bkr').hidden;return}
   if(ds.bkload){try{const o=JSON.parse($('bkt').value);if(!o.prog||!o.prog.days)throw 0;prog=o.prog;if(!prog.goal)prog.goal=4;logs=o.logs||{};custom=true;ls.set('prog',prog);ls.set('logs',logs);cur=0;$('bkr').hidden=true;$('bkt').value='';render();$('bkmsg').textContent='Дані відновлено'}catch(e){$('bkmsg').textContent='Не вдалося прочитати текст: перевір, що скопійовано повністю'}return}
@@ -494,6 +539,12 @@ document.addEventListener('click',ev=>{
     if(ds.cfeel){if(x.feel===k)delete x.feel;else x.feel=k}else{const c=cInfo(id);if(c){x.min=c.min;if((CT[c.type]||{}).km)x.km=c.km}}
     s.cd[id]=x;saveSess(s);renderTrain();return}
   if(ds.hcf){const l=structuredClone(logs[openH]);if(!l)return;l.cd=l.cd||{};const [id,k]=ds.hcf.split(':');const x=l.cd[id]||{};if(x.feel===k)delete x.feel;else x.feel=k;l.cd[id]=x;saveSess(l,true);renderStats();return}
+  if(ds.start){const s=structuredClone(sess());s.t0=s.t1=Date.now();s.fin=false;saveSess(s,true);renderTrain();return}
+  if(ds.finish){const s=structuredClone(sess());const now=Date.now();if(!s.t0)s.t0=now;s.t1=now;s.fin=true;saveSess(s,true);renderTrain();showSum(s);return}
+  if(ds.resume){const s=structuredClone(sess());s.fin=false;saveSess(s,true);renderTrain();return}
+  if(ds.sumx){$('sum').hidden=true;return}
+  if(ds.wyes&&askW){const e=prog.days[cur].ex.find(q=>q.id===askW.id);if(e){e.w=askW.v;saveProg()}askW=null;renderTrain();return}
+  if(ds.wno){askW=null;renderTrain();return}
   if(ds.hclose){openH=null;confirmDel=false;renderStats();return}
   if(ds.hdel){confirmDel=true;renderStats();return}
   if(ds.hdelno){confirmDel=false;renderStats();return}
@@ -524,6 +575,14 @@ document.addEventListener('input',ev=>{
   const e=d.ex[+t.dataset.i];
   if(t.dataset.f==='sets'){const n=parseInt(t.value,10);e.sets=isNaN(n)?'':Math.min(Math.max(n,1),12)}
   else e[t.dataset.f]=t.value.trim();
+});
+
+document.addEventListener('change',ev=>{
+  const t=ev.target;
+  if(t.dataset.wt){const s=structuredClone(sess());const id=t.dataset.wt;const x=s.ex[id]||{};x.w=t.value.trim().replace(',','.');x.wset=1;s.ex[id]=x;saveSess(s);const e=prog.days[cur].ex.find(q=>q.id===id);askW=e&&x.w&&x.w!==e.w?{id,v:x.w}:null;renderTrain();return}
+  if(t.dataset.ht&&openH&&logs[openH]&&t.value){const l=structuredClone(logs[openH]);const [H,M]=t.value.split(':').map(Number);const d=pd(l.date);d.setHours(H,M,0,0);let v=d.getTime();
+    if(t.dataset.ht==='t1'&&l.t0>1e12&&v<l.t0)v+=864e5;
+    l[t.dataset.ht]=v;if(t.dataset.ht==='t0'&&l.t1>1e12&&l.t1<v)l.t1=v;l.fin=true;saveSess(l,true);renderStats();return}
 });
 
 render();
