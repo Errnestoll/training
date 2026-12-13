@@ -284,6 +284,13 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .nt:focus{outline:none;border-color:var(--cy)}
 .addn{min-height:36px;margin-top:6px;font-size:14px}
 .lnote{margin:10px 0 0;font-size:13px;color:var(--ink);padding:8px 10px;border-left:3px solid var(--yel);background:rgba(255,226,52,.06);border-radius:0 8px 8px 0}
+.mgw{display:grid;gap:6px}
+.mgh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
+.mgh b{color:var(--ink);font-weight:600}.mgh .link{min-height:30px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:6px 11px;min-height:34px;border:1px solid var(--line);border-radius:17px;font-size:13px;font-weight:600;color:var(--mute)}
+.chip.au{border-color:rgba(34,225,245,.45);color:var(--cy);border-style:dashed}
+.chip.on{border-color:var(--cy);background:rgba(34,225,245,.15);color:var(--ink);box-shadow:0 0 8px rgba(34,225,245,.3)}
 .hw input[type=time]{width:132px}
 .empty{text-align:center;color:var(--mute);padding:32px 0}
 </style>
@@ -620,9 +627,15 @@ function sfx(k){
 /* ---------- muscles ---------- */
 const MG={chest:'Груди',back:'Спина',sh:'Плечі',bi:'Біцепс',tri:'Трицепс',abs:'Прес',glu:'Сідниці',quad:'Передня частина стегна',ham:'Задня частина стегна',calf:'Литки'};
 const MRULES=[[/жим\s*ног|присід|випад|розгинання\s*ніг|гакк?|степ-?ап|зашагув/,['quad','glu']],[/станов|румунськ|мертв|гуд\s*монінг/,['ham','glu','back']],[/згинання\s*ніг|біцепс\s*стегн/,['ham']],[/сідн|ягодич|місток|гіперекст|відведення/,['glu','ham']],[/литк|носк|гомілк/,['calf']],
- [/жим.*(лежа|похил|груд)|віджиман|розведен|метелик|кросовер|пек-?дек|сведен/,['chest','tri','sh']],[/брус/,['tri','chest']],[/тяга|підтягув|пуловер|гребл/,['back','bi']],[/армійськ|жим\s*(стоячи|сидячи|над|гантелей\s*сидячи)|плеч|мах|дельт|протяжк|face\s*pull/,['sh']],
+ [/брус/,['tri','chest']],[/жим.*(лежа|похил|груд)|віджиман|розведен|метелик|кросовер|пек-?дек|сведен/,['chest','tri','sh']],[/тяга|підтягув|пуловер|гребл/,['back','bi']],[/армійськ|жим\s*(стоячи|сидячи|над|гантелей\s*сидячи)|плеч|мах|дельт|протяжк|face\s*pull/,['sh']],
  [/біцепс|молот|згинання\s*рук/,['bi']],[/трицепс|француз|розгинання\s*рук|розгинання\s*на/,['tri']],[/прес|планк|скручув|підйом\s*ніг|вакуум/,['abs']],[/жим/,['chest','tri','sh']]];
-function musc(e){if(e.mg&&MG[e.mg])return [e.mg];const n=(e.name||'').toLowerCase();for(const [re,g] of MRULES)if(re.test(n))return g;return []}
+function mgList(e){const m=e.mg;if(Array.isArray(m))return m.filter(g=>MG[g]);return m&&MG[m]?[m]:[]}
+function mgChips(e,i){
+  const man=mgList(e),auto=musc({name:e.name}),sel=man.length?man:auto;
+  return `<div class="mgh"><span>Мʼязи: ${man.length?'<b>вручну</b>':'<b>авто</b> за назвою'}</span>${man.length?`<button class="link" data-mgauto="${i}">повернути авто</button>`:''}</div>
+  <div class="chips">${Object.entries(MG).map(([k,v])=>`<button class="chip${sel.includes(k)?(man.length?' on':' au'):''}" data-mg="${i}:${k}" aria-pressed="${sel.includes(k)}">${v}</button>`).join('')}</div>${!sel.length?'<p class="note">Не вдалося визначити за назвою: вибери групи вручну.</p>':''}`;
+}
+function musc(e){const m=mgList(e);if(m.length)return m;const n=(e.name||'').toLowerCase();for(const [re,g] of MRULES)if(re.test(n))return g;return []}
 function muscleState(){
   const last={},wk={},ws=weekStart();
   for(const l of sessions())for(const [id,x] of Object.entries(l.ex||{})){if(!(x.done||x.feel))continue;const e=exInfo(id);if(!e)continue;
@@ -866,7 +879,7 @@ function renderProg(){
    <div class="ed"><label>Назва дня<input data-f="dayname" value="${esc(d.name)}"></label>${draft.days.length>1?'<div class="acts"><button class="btn del" data-delday="1">Видалити день</button></div>':''}</div>`+
    d.ex.map((e,i)=>`<div class="ed"><label>Вправа<input data-f="name" data-i="${i}" value="${esc(e.name)}" placeholder="Назва вправи"></label>
    <div class="row"><label>Підходи<input data-f="sets" data-i="${i}" inputmode="numeric" value="${esc(e.sets)}"></label><label>Повторення<input data-f="reps" data-i="${i}" value="${esc(e.reps)}"></label><label>Вага, кг<input data-f="w" data-i="${i}" inputmode="decimal" value="${esc(e.w)}" placeholder="—"></label></div>
-   <label>Мʼязи<select data-f="mg" data-i="${i}"><option value="">Авто: ${esc(musc({name:e.name}).map(g=>MG[g].toLowerCase()).join(', ')||'не визначено')}</option>${Object.entries(MG).map(([k,v])=>`<option value="${k}" ${e.mg===k?'selected':''}>${v}</option>`).join('')}</select></label>
+   <div class="mgw" data-mgw="${i}">${mgChips(e,i)}</div>
    <div class="acts"><button class="btn" data-mv="${i}:-1" ${i?'':'disabled'} aria-label="Вище">↑</button><button class="btn" data-mv="${i}:1" ${i<d.ex.length-1?'':'disabled'} aria-label="Нижче">↓</button><button class="btn del" data-delex="${i}">Видалити</button></div></div>`).join('')+
    (cds(d).length?'<h2 class="ctitle">Кардіо</h2>':'')+cds(d).map((c,i)=>`<div class="ed"><label>Тип<select data-f="ctype" data-i="${i}">${Object.entries(CT).map(([k,v])=>`<option value="${k}" ${c.type===k?'selected':''}>${v.t}</option>`).join('')}</select></label>
    <div class="row"><label>Хвилини<input data-f="cmin" data-i="${i}" inputmode="decimal" value="${esc(c.min)}"></label>${(CT[c.type]||{}).km?`<label>Км<input data-f="ckm" data-i="${i}" inputmode="decimal" value="${esc(c.km)}" placeholder="—"></label>`:''}</div>
@@ -948,6 +961,9 @@ document.addEventListener('click',ev=>{
   if(ds.hdelok){const id=openH;delete logs[id];ls.set('logs',logs);if(col)col.doc(id).delete().catch(()=>{});openH=null;confirmDel=false;renderStats();return}
   if(view!=='prog')return;
   const d=draft.days[cur];
+  if(ds.mg||ds.mgauto!==undefined){const i=+(ds.mg?ds.mg.split(':')[0]:ds.mgauto),e=d.ex[i];if(!e)return;
+    if(ds.mgauto!==undefined)delete e.mg;else{const k=ds.mg.split(':')[1];let m=mgList(e);if(!m.length)m=musc({name:e.name}).slice();m=m.includes(k)?m.filter(x=>x!==k):[...m,k];e.mg=m}
+    const w=document.querySelector(`[data-mgw="${i}"]`);if(w)w.innerHTML=mgChips(e,i);return}
   if(ds.pday!==undefined){cur=+ds.pday;renderProg()}
   else if(ds.addex){d.ex.push({id:'e'+uid8(),name:'',sets:3,reps:'10',w:''});renderProg();const ins=$('plist').querySelectorAll('input[data-f=name]');ins[ins.length-1].focus()}
   else if(ds.delex){d.ex.splice(+ds.delex,1);renderProg()}
@@ -975,6 +991,7 @@ document.addEventListener('input',ev=>{
   const e=d.ex[+t.dataset.i];
   if(t.dataset.f==='sets'){const n=parseInt(t.value,10);e.sets=isNaN(n)?'':Math.min(Math.max(n,1),12)}
   else e[t.dataset.f]=t.value.trim();
+  if(t.dataset.f==='name'){const w=document.querySelector(`[data-mgw="${t.dataset.i}"]`);if(w)w.innerHTML=mgChips(e,+t.dataset.i)}
 });
 
 document.addEventListener('change',ev=>{
