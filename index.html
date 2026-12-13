@@ -130,6 +130,7 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
   </div>
   <div class="wrap">
     <div class="stat frame ch"><div class="in ch" id="stat"></div></div>
+    <div id="actban"></div>
     <div id="bkban"></div>
     <div id="wrcard"></div>
     <div id="mhint"></div>
@@ -264,6 +265,25 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .wrs .mk{font-family:"Permanent Marker",cursive;font-weight:400;font-size:clamp(48px,14vw,80px);color:var(--yel);transform:rotate(-6deg);text-shadow:3px 3px 0 var(--pink),0 0 20px rgba(255,226,52,.6)}
 .wrs p{margin:0;font-size:18px}.wrs .sm{font-size:14px;color:rgba(255,255,255,.7);margin-top:10px}
 .wrh{text-align:center;font-size:12px;color:rgba(255,255,255,.5);margin:0 0 14px}
+.ri{width:3.6ch;min-width:44px}
+.unl{margin:0;padding:0 0 0 18px;text-align:left;display:grid;gap:4px}
+.unl li::marker{color:var(--pink)}
+.act{margin-top:12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:start;padding:14px;border:1px solid var(--cy);border-radius:14px;background:color-mix(in srgb,var(--cy) 8%,var(--card))}
+.act>i{width:10px;height:10px;margin-top:6px;border-radius:50%;background:var(--cy);box-shadow:0 0 8px var(--cy);animation:pulse 1.4s infinite}
+.act.old{border-color:var(--pink);background:color-mix(in srgb,var(--pink) 8%,var(--card))}.act.old>i{background:var(--pink);box-shadow:0 0 8px var(--pink)}
+.act b{display:block}.act .acts{grid-column:1/-1}
+.scs{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.sc{padding:6px 10px;min-height:34px;border:1px solid var(--line);border-radius:9px;font-size:13px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
+.sc.cu{color:var(--yel);border-color:rgba(255,226,52,.5)}
+.sc.on{border-color:var(--cy);color:var(--ink);background:rgba(34,225,245,.12)}
+.se{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:-4px 0 12px;padding:10px;border:1px solid var(--cy);border-radius:12px;background:rgba(34,225,245,.06)}
+.se label{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--mute)}
+.se input{width:64px;font-size:16px;font-weight:700;padding:7px;border:1.5px solid var(--line);background:var(--bg);border-radius:9px;color:var(--yel);text-align:center}
+.se .btn{min-height:38px;padding:6px 14px;margin-left:auto}
+.nt{width:100%;margin-top:10px;font-size:16px;line-height:1.4;padding:10px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;resize:vertical;min-height:60px}
+.nt:focus{outline:none;border-color:var(--cy)}
+.addn{min-height:36px;margin-top:6px;font-size:14px}
+.lnote{margin:10px 0 0;font-size:13px;color:var(--ink);padding:8px 10px;border-left:3px solid var(--yel);background:rgba(255,226,52,.06);border-radius:0 8px 8px 0}
 .hw input[type=time]{width:132px}
 .empty{text-align:center;color:var(--mute);padding:32px 0}
 </style>
@@ -479,7 +499,7 @@ function renderHome(){
     $('lastw').innerHTML=`<div class="last">${hex('#ff2e88',ic('db','#ff2e88'))}<div><h3>${esc(dayName(L.day))}</h3><div class="when">${ic('clock','#8a92ab').replace('class="ic ','style="width:16px;height:16px" class="')}${esc(when)}</div></div>
     <div class="lm"><div><b>${dur?dur+' хв':'—'}</b><span>тривалість</span></div><div><b>${setsOf(L)}</b><span>підходів${cmin(L)?' · '+Math.round(cmin(L))+' хв кардіо':''}</span></div><div class="pr">${!pr&&L.ov?`<b style="color:${OV[L.ov-1].c};font-size:16px">${OV[L.ov-1].t}</b><span>самопочуття</span>`:pr?`<b>Рекорд!</b><span style="color:var(--yel)">+вага в ${pr}</span>`:`<b style="color:var(--cy)">${easy}</b><span>легко</span>`}</div></div></div>`;
   }else $('lastw').innerHTML='<p class="note">Ще немає тренувань. Натисни кнопку нижче, і поїхали.</p>';
-  renderBk();renderWrCard();renderMhint();
+  renderAct();renderBk();renderWrCard();renderMhint();
   $('startbtn').textContent=all.some(l=>l.date===tk)?'Продовжити тренування':'Почати тренування';
   const total=all.length,tsets=all.reduce((a,l)=>a+setsOf(l),0),anyPr=all.some(l=>prsOf(l)>0);
   let streak=0;{const d=new Date(ws);for(;;){const s=new Date(d),e=new Date(d);e.setDate(e.getDate()+7);if(all.some(l=>{const x=pd(l.date);return x>=s&&x<e})){streak++;d.setDate(d.getDate()-7)}else break}}
@@ -500,16 +520,16 @@ function renderTrain(){
   $('tcount').textContent=rated+'/'+tot;
   if(!tot){$('list').innerHTML='<p class="empty">Тут ще немає вправ. Відкрий «Програму», щоб додати.</p>';return}
   $('list').innerHTML=day.ex.map(e=>{
-    const st=s.ex[e.id]||{},done=st.done||0,L=lastFor(e.id),ew=st.wset?st.w:e.w;
+    const st=s.ex[e.id]||{},done=st.done||0,L=lastFor(e.id),ew=st.wset?st.w:e.w,er=st.rset?st.reps:e.reps;
     let hint='';
     if(L.length){
       const l=L[0].ex[e.id];
       hint=L.length>1&&L.every(x=>x.ex[e.id].feel==='easy')?'<p class="hint up">Двічі поспіль легко. Час додати вагу.</p>':`<p class="hint">Минулого разу: ${FEEL[l.feel].t.toLowerCase()}${l.w?' · '+esc(l.w)+' кг':''} (${esc(fmtDate(L[0].date))})</p>`;
     }
     return `<article class="ex frame ch ${st.feel||''}"><div class="in ch"><h3><button class="xn" data-chart="ex:${e.id}">${esc(e.name)}${ic('trend','#22e1f5')}</button></h3>
-    <div class="spec"><span><b>${esc(e.sets)}</b>підх.</span><span><b>${esc(e.reps)}</b>повт.</span><label class="wl"><input class="wi" data-wt="${e.id}" inputmode="decimal" value="${esc(ew)}" placeholder="—" aria-label="Вага, кг">кг</label></div>
-    <div class="sets">${Array.from({length:+e.sets||0},(_,i)=>`<button class="seg" aria-pressed="${i<done}" aria-label="Підхід ${i+1}" data-set="${e.id}:${i}">${i+1}</button>`).join('')}<span class="lbl">${done}/${esc(e.sets)}</span></div>
-    <div class="feel">${Object.keys(FEEL).map(k=>`<button class="face" style="--c:${FEEL[k].c}" aria-pressed="${st.feel===k}" data-feel="${e.id}:${k}">${face(k)}${FEEL[k].t}</button>`).join('')}</div>${hint}${askW&&askW.id===e.id?`<div class="ask">Оновити вагу в програмі на ${esc(askW.v)} кг?<button class="btn main" data-wyes="1">Так</button><button class="btn" data-wno="1">Ні</button></div>`:''}</div></article>`;
+    <div class="spec"><span><b>${esc(e.sets)}</b>підх.</span><label class="wl"><input class="wi ri" data-rp="${e.id}" inputmode="numeric" value="${esc(er)}" placeholder="—" aria-label="Повторень">повт.</label><label class="wl"><input class="wi" data-wt="${e.id}" inputmode="decimal" value="${esc(ew)}" placeholder="—" aria-label="Вага, кг">кг</label></div>
+    <div class="sets">${Array.from({length:+e.sets||0},(_,i)=>`<button class="seg" aria-pressed="${i<done}" aria-label="Підхід ${i+1}" data-set="${e.id}:${i}">${i+1}</button>`).join('')}<span class="lbl">${done}/${esc(e.sets)}</span></div>${setChips(e,st)}
+    <div class="feel">${Object.keys(FEEL).map(k=>`<button class="face" style="--c:${FEEL[k].c}" aria-pressed="${st.feel===k}" data-feel="${e.id}:${k}">${face(k)}${FEEL[k].t}</button>`).join('')}</div>${noteBlock(e.id,st)}${hint}${askW&&askW.id===e.id?`<div class="ask">${askW.k==='r'?'Оновити повторення в програмі на '+esc(askW.v)+'?':'Оновити вагу в програмі на '+esc(askW.v)+' кг?'}<button class="btn main" data-wyes="1">Так</button><button class="btn" data-wno="1">Ні</button></div>`:''}</div></article>`;
   }).join('')+(cl.length?'<h2 class="ctitle">Кардіо</h2>'+cl.map(c=>{
     const st=scd[c.id]||{},T=CT[c.type]||CT.run,P=lastC(c.id);
     const hint=P?`<p class="hint">Минулого разу: ${esc(P.cd[c.id].min||'—')} хв${T.km&&P.cd[c.id].km?' · '+esc(P.cd[c.id].km)+' км':''} (${esc(fmtDate(P.date))})</p>`:'';
@@ -653,7 +673,7 @@ function mStats(y,mo){
   const pre=y+'-'+pad(mo+1)+'-',L=sessions().filter(l=>l.date.startsWith(pre)),start=pre+'01';
   const res={n:L.length,days:new Set(L.map(l=>l.date)).size,min:L.reduce((a,l)=>a+mins(l),0),sets:L.reduce((a,l)=>a+setsOf(l),0),vol:0,cm:Math.round(L.reduce((a,l)=>a+cmin(l),0)),km:0,prs:L.reduce((a,l)=>a+prsOf(l),0),best:null,fav:null,ov:null};
   const ids=new Set();
-  L.forEach(l=>{Object.entries(l.ex||{}).forEach(([id,x])=>{const w=num(x.w),e=exInfo(id),rp=parseInt(e&&e.reps)||0;if(x.done||x.feel)ids.add(id);if(w&&x.done&&rp)res.vol+=w*rp*x.done});Object.values(l.cd||{}).forEach(x=>res.km+=num(x.km)||0)});
+  L.forEach(l=>{Object.entries(l.ex||{}).forEach(([id,x])=>{const w=num(x.w),e=exInfo(id),rp=parseInt(x.reps??(e&&e.reps))||0;if(x.done||x.feel)ids.add(id);res.vol+=setsVol(x,e)});Object.values(l.cd||{}).forEach(x=>res.km+=num(x.km)||0)});
   res.km=Math.round(res.km*10)/10;res.vol=Math.round(res.vol);
   let bg=0;
   ids.forEach(id=>{const s=series('ex',id),inM=s.filter(p=>p.d.startsWith(pre)),before=s.filter(p=>p.d<start);if(!inM.length)return;const base=before.length?before[before.length-1].v:inM[0].v,g=inM[inM.length-1].v-base,e=exInfo(id);if(e&&g>bg){bg=g;res.best={n:e.name,g,w:inM[inM.length-1].v}}});
@@ -689,8 +709,44 @@ function renderWrCard(){
   if(ls.get('wr_'+k)||!mStats(p.getFullYear(),p.getMonth()).n){el.innerHTML='';return}
   el.innerHTML=`<button class="wrc ch" data-wr="${k}"><span>Твій ${MON[p.getMonth()]} у цифрах</span><b>Wrapped →</b></button>`;
 }
+/* ---------- per-set details & notes ---------- */
+let editSet=null;const noteOpen={};
+function setRW(x,e,i){const r=(x.sr&&x.sr[i])||(x.rset?x.reps:'')||(e?e.reps:''),w=(x.sw&&x.sw[i])||(x.wset?x.w:'')||(e?e.w:'');return {r:String(r),w:String(w)}}
+function setsTxt(x,e){const a=[];for(let i=0;i<(x.done||0);i++){const v=setRW(x,e,i);a.push(v.r+(v.w?'×'+v.w:''))}return a.join(', ')}
+function setsVol(x,e){let v=0;for(let i=0;i<(x.done||0);i++){const s=setRW(x,e,i),w=num(s.w),r=parseInt(s.r);if(w&&r)v+=w*r}return v}
+function setChips(e,x){
+  const done=x.done||0;if(!done)return'';
+  let h='<div class="scs">';
+  for(let i=0;i<done;i++){const v=setRW(x,e,i),cu=(x.sr&&x.sr[i])||(x.sw&&x.sw[i]);h+=`<button class="sc${cu?' cu':''}${editSet&&editSet.id===e.id&&editSet.i===i?' on':''}" data-sc="${e.id}:${i}">${i+1}: ${esc(v.r)}${v.w?'×'+esc(v.w):''}</button>`}
+  h+='</div>';
+  if(editSet&&editSet.id===e.id&&editSet.i<done){const i=editSet.i,v=setRW(x,e,i);h+=`<div class="se"><b>Підхід ${i+1}</b><label><input data-ser="${e.id}:${i}" inputmode="numeric" value="${esc(v.r)}">повт.</label><label><input data-sew="${e.id}:${i}" inputmode="decimal" value="${esc(v.w)}" placeholder="—">кг</label><button class="btn" data-sedone="1">Готово</button></div>`}
+  return h;
+}
+function lastNote(id){const me=sid();const l=Object.values(logs).filter(o=>o.id!==me&&o.ex&&o.ex[id]&&o.ex[id].note&&o.ex[id].note.trim()).sort((a,b)=>b.date.localeCompare(a.date))[0];return l?{t:l.ex[id].note,d:l.date}:null}
+function noteBlock(id,x){
+  const ln=lastNote(id),open=noteOpen[id]||(x.note&&x.note.trim());
+  return `${ln?`<p class="lnote">Нотатка з ${esc(fmtDate(ln.d))}: ${esc(ln.t)}</p>`:''}${open?`<textarea class="nt" data-nt="${id}" rows="2" placeholder="Наприклад: 3-й підхід 12 повторень, тримати лікті ближче">${esc(x.note||'')}</textarea>`:`<button class="link addn" data-note="${id}">+ нотатка</button>`}`;
+}
+/* ---------- unfinished workouts ---------- */
+function incomplete(s){
+  const day=prog.days.find(d=>d.id===s.day),q={ex:0,cd:0,sets:0};if(!day)return q;
+  day.ex.forEach(e=>{const x=(s.ex||{})[e.id]||{};if(!x.feel)q.ex++;q.sets+=Math.max(0,(+e.sets||0)-(x.done||0))});
+  cds(day).forEach(c=>{const x=(s.cd||{})[c.id]||{};if(!x.feel&&!num(x.min))q.cd++});
+  return q;
+}
+function confirmFin(q){
+  const li=[q.sets?`${q.sets} ${pl(q.sets,['підхід не відмічений','підходи не відмічені','підходів не відмічено'])}`:'',q.ex?`${q.ex} ${pl(q.ex,['вправа без смайлика','вправи без смайлика','вправ без смайлика'])}`:'',q.cd?`${q.cd} кардіо без хвилин чи смайлика`:''].filter(Boolean);
+  $('sum').innerHTML=`<div class="frame ch" style="width:min(420px,100%)"><div class="in ch"><h2 style="color:var(--pink);font-size:28px">Не все відмічено</h2><ul class="unl">${li.map(x=>`<li>${x}</li>`).join('')}</ul><p class="note">Усе, що ти вже відмітила, збережено. Якщо щось пропустила, повернись і відміть. Якщо щось не робила, просто заверши тренування.</p><button class="start ch" style="--k:12px;margin:0" data-sumx="1">Повернутися до тренування</button><button class="btn del" data-finish="1" data-force="1">Завершити все одно</button></div></div>`;
+  $('sum').hidden=false;
+}
+function renderAct(){
+  const el=$('actban');if(!el)return;const tk=today();
+  const open=Object.values(logs).filter(l=>l.t0>1e12&&!l.fin&&(active(l)||l.date===tk)).sort((a,b)=>b.date.localeCompare(a.date));
+  el.innerHTML=open.slice(0,3).map(l=>l.date===tk?`<div class="act"><i></i><div><b>Тренування триває</b><span class="note">${esc(dayName(l.day))} · з ${hm(l.t0)}. Не забудь його завершити.</span></div><div class="acts"><button class="btn main" data-cont="${esc(l.day)}">Продовжити</button></div></div>`
+   :`<div class="act old"><i></i><div><b>Тренування не завершене</b><span class="note">${esc(fmtDate(l.date))} · ${esc(dayName(l.day))}. Усе відмічене збережено, але тренування не закрите.</span></div><div class="acts"><button class="btn main" data-finold="${esc(l.id)}">Завершити</button><button class="btn" data-openh="${esc(l.id)}">Переглянути</button></div></div>`).join('');
+}
 /* ---------- PR celebration ---------- */
-function prFor(s,id){const x=s.ex&&s.ex[id];if(!x||!(x.done||x.feel))return false;const w=num(x.w);if(w===null)return false;
+function prFor(s,id){const x=s.ex&&s.ex[id];if(!x||!(x.done||x.feel))return false;const w=Math.max(num(x.w)??-1,...(x.sw||[]).slice(0,x.done||0).map(v=>num(v)??-1));if(w<0)return false;if(w===null)return false;
   const prev=Object.values(logs).filter(o=>o.id!==s.id&&o.date<s.date&&o.ex&&o.ex[id]&&(o.ex[id].done||o.ex[id].feel)&&num(o.ex[id].w)!==null).map(o=>num(o.ex[id].w));
   return prev.length>0&&w>Math.max(...prev)}
 function checkPR(s,id){if(!prFor(s,id)||(s.prs&&s.prs[id]))return;s.prs=Object.assign({},s.prs,{[id]:1});saveSess(s,true);const e=exInfo(id);boom(e?e.name+' · '+s.ex[id].w+' кг':'')}
@@ -717,20 +773,20 @@ function buildX(){
   const X=window.XLSX,all=sessions().slice().reverse(),wb=X.utils.book_new();
   const add=(name,rows,w)=>{const ws=X.utils.aoa_to_sheet(rows,{cellDates:true,dateNF:'dd\\.mm\\.yyyy'});ws['!cols']=w.map(c=>({wch:c}));ws['!autofilter']={ref:X.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(0,rows.length-1),c:rows[0].length-1}})};X.utils.book_append_sheet(wb,ws,name)};
   const T=[['Дата','День','Початок','Кінець','Тривалість, хв','Підходів','Кардіо, хв','Як минуло','Легко','Норм','Важко','Рекордів ваги']];
-  const E=[['Дата','День','Вправа','Вага, кг','Підходів зроблено','Підходів у плані','Повторень','Смайлик','Рекорд']];
+  const E=[['Дата','День','Вправа','Вага, кг','Підходів зроблено','Підходів у плані','Повторень','По підходах (повт.×кг)','Смайлик','Рекорд','Нотатка']];
   const C=[['Дата','День','Тип','Хвилини','Км','Смайлик']];
   for(const l of all){
     const m={easy:0,ok:0,hard:0};feelsOf(l).forEach(x=>{if(x.feel)m[x.feel]++});
     T.push([dt(l.date),dayName(l.day),l.t0>1e12?hm(l.t0):'',l.t1>1e12?hm(l.t1):'',mins(l)||'',setsOf(l),Math.round(cmin(l))||'',l.ov?OV[l.ov-1].t:'',m.easy,m.ok,m.hard,prsOf(l)]);
     for(const [id,x] of Object.entries(l.ex||{})){if(!(x.done||x.feel))continue;const e=exInfo(id),w=num(x.w);
-      E.push([dt(l.date),dayName(l.day),e?e.name:'Вправа (видалена)',w===null?(x.w||''):w,x.done||0,e?(+e.sets||''):'',e?e.reps:'',fl(x.feel),prFor(l,id)?'так':''])}
+      E.push([dt(l.date),dayName(l.day),e?e.name:'Вправа (видалена)',w===null?(x.w||''):w,x.done||0,e?(+e.sets||''):'',e?e.reps:'',setsTxt(x,e),fl(x.feel),prFor(l,id)?'так':'',(x.note||'').trim()])}
     for(const [id,x] of Object.entries(l.cd||{})){if(!(num(x.min)||num(x.km)||x.feel))continue;const c=cInfo(id);
       C.push([dt(l.date),dayName(l.day),(CT[c&&c.type]||{t:'Кардіо'}).t,num(x.min)??'',num(x.km)??'',fl(x.feel)])}
   }
   const P=[['День','Тип','Вправа','Підходи','Повторення','Вага, кг','Хвилини','Км']];
   for(const d of prog.days){for(const e of d.ex)P.push([d.name,'Силова',e.name,+e.sets||'',e.reps,num(e.w)??(e.w||''),'',''])
     for(const c of cds(d))P.push([d.name,'Кардіо',(CT[c.type]||{t:'Кардіо'}).t,'','','',num(c.min)??'',num(c.km)??''])}
-  add('Тренування',T,[12,18,9,9,14,10,11,13,7,7,7,13]);add('Вправи',E,[12,18,28,10,17,16,11,10,9]);add('Кардіо',C,[12,18,12,10,8,10]);add('Програма',P,[18,9,28,9,12,10,10,8]);
+  add('Тренування',T,[12,18,9,9,14,10,11,13,7,7,7,13]);add('Вправи',E,[12,18,28,10,17,16,11,24,10,9,40]);add('Кардіо',C,[12,18,12,10,8,10]);add('Програма',P,[18,9,28,9,12,10,10,8]);
   const buf=X.write(wb,{bookType:'xlsx',type:'array'}),name='Тренування '+today()+'.xlsx';
   return new File([buf],name,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
@@ -792,8 +848,8 @@ function histEditor(l){
     const e=exInfo(id),x=l.ex[id]||{};
     return `<div class="hx"><b>${esc(e?e.name:'Вправа')}</b><div class="hc">
     <span class="step">Підходи <button data-hs="${esc(id)}:-1" aria-label="Мінус підхід">−</button><b>${x.done||0}</b><button data-hs="${esc(id)}:1" aria-label="Плюс підхід">+</button></span>
-    <span class="hw">Вага <input data-hw="${esc(id)}" inputmode="decimal" value="${esc(x.w??(e?e.w:''))}" placeholder="—"> кг</span></div>
-    <div class="hf">${Object.keys(FEEL).map(k=>`<button style="--c:${FEEL[k].c}" aria-pressed="${x.feel===k}" aria-label="${FEEL[k].t}" data-hfe="${esc(id)}:${k}">${face(k)}</button>`).join('')}</div></div>`;
+    <span class="hw">Вага <input data-hw="${esc(id)}" inputmode="decimal" value="${esc(x.w??(e?e.w:''))}" placeholder="—"> кг</span><span class="hw">Повт. <input data-hr="${esc(id)}" inputmode="numeric" value="${esc(x.reps??(e?e.reps:''))}" placeholder="—"></span></div>
+    <div class="hf">${Object.keys(FEEL).map(k=>`<button style="--c:${FEEL[k].c}" aria-pressed="${x.feel===k}" aria-label="${FEEL[k].t}" data-hfe="${esc(id)}:${k}">${face(k)}</button>`).join('')}</div>${x.done?`<p class="note">По підходах: ${esc(setsTxt(x,e))}</p>`:''}<textarea class="nt" data-hnt="${esc(id)}" rows="2" placeholder="Нотатка">${esc(x.note||'')}</textarea></div>`;
   }).join('')}${[...new Set([...cds(day).map(c=>c.id),...Object.keys(l.cd||{})])].map(id=>{
     const c=cInfo(id),x=(l.cd||{})[id]||{},T=CT[c&&c.type]||{t:'Кардіо',km:1};
     return `<div class="hx"><b>${T.t}</b><div class="hc"><span class="hw">Хв <input data-hcm="${esc(id)}" inputmode="decimal" value="${esc(x.min??'')}" placeholder="—"></span>${T.km?`<span class="hw">Км <input data-hck="${esc(id)}" inputmode="decimal" value="${esc(x.km??'')}" placeholder="—"></span>`:''}</div>
@@ -846,7 +902,7 @@ function commit(){
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
   const ds=b.dataset;
-  if(ds.set||ds.hs)sfx('set');else if(ds.feel||ds.cfeel||ds.ov||ds.hfe||ds.hcf||ds.hov)sfx('feel');else if(ds.finish)sfx('fin');
+  if(ds.set||ds.hs)sfx('set');else if(ds.feel||ds.cfeel||ds.ov||ds.hfe||ds.hcf||ds.hov)sfx('feel');
   if(ds.snd){snd=!snd;ls.set('snd',snd);if(snd)sfx('feel');renderProg();return}
   if(ds.wr){const [y,m]=ds.wr.split('-').map(Number);showWrapped(y,m-1);renderWrCard();return}
   if(ds.wrn){if(wr.i<wr.sl.length-1){wr.i++;drawWr()}else{wr=null;drawWr()}return}
@@ -869,7 +925,11 @@ document.addEventListener('click',ev=>{
     s.cd[id]=x;saveSess(s);renderTrain();return}
   if(ds.hcf){const l=structuredClone(logs[openH]);if(!l)return;l.cd=l.cd||{};const [id,k]=ds.hcf.split(':');const x=l.cd[id]||{};if(x.feel===k)delete x.feel;else x.feel=k;l.cd[id]=x;saveSess(l,true);renderStats();return}
   if(ds.start){const s=structuredClone(sess());s.t0=s.t1=Date.now();s.fin=false;saveSess(s,true);renderTrain();return}
-  if(ds.finish){const s=structuredClone(sess());const now=Date.now();if(!s.t0)s.t0=now;s.t1=now;s.fin=true;saveSess(s,true);renderTrain();showSum(s);return}
+  if(ds.finish&&!ds.force){const s=sess(),q=incomplete(s);if(q.ex||q.cd||q.sets){confirmFin(q);return}}
+  if(ds.finold){const l=structuredClone(logs[ds.finold]);if(l){l.fin=true;if(!l.t1)l.t1=l.t0;saveSess(l,true)}renderHome();return}
+  if(ds.openh){view='stats';ls.set('view',view);render();openH=ds.openh;confirmDel=false;renderStats();scrollTo(0,0);return}
+  if(ds.cont){const i=prog.days.findIndex(d=>d.id===ds.cont);if(i>=0){cur=i;ls.set('cur',cur)}view='train';ls.set('view',view);render();scrollTo(0,0);return}
+  if(ds.finish){sfx('fin');$('sum').hidden=true;const s=structuredClone(sess());const now=Date.now();if(!s.t0)s.t0=now;s.t1=now;s.fin=true;saveSess(s,true);renderTrain();showSum(s);return}
   if(ds.resume){const s=structuredClone(sess());s.fin=false;saveSess(s,true);renderTrain();return}
   if(ds.ov&&sumId&&logs[sumId]){const s=structuredClone(logs[sumId]);const v=+ds.ov;s.ov=s.ov===v?undefined:v;if(!s.ov)delete s.ov;saveSess(s,true);showSum(s);return}
   if(ds.hov&&openH&&logs[openH]){const l=structuredClone(logs[openH]);const v=+ds.hov;if(l.ov===v)delete l.ov;else l.ov=v;saveSess(l,true);renderStats();return}
@@ -877,8 +937,11 @@ document.addEventListener('click',ev=>{
   if(ds.cal){calOff=Math.min(0,calOff+ +ds.cal);renderCal();return}
   if(ds.bksn){ls.set('bksn',Date.now()+2*864e5);renderBk();return}
   if(ds.sumx){$('sum').hidden=true;return}
-  if(ds.wyes&&askW){const e=prog.days[cur].ex.find(q=>q.id===askW.id);if(e){e.w=askW.v;saveProg()}askW=null;renderTrain();return}
+  if(ds.wyes&&askW){const e=prog.days[cur].ex.find(q=>q.id===askW.id);if(e){if(askW.k==='r')e.reps=askW.v;else e.w=askW.v;saveProg()}askW=null;renderTrain();return}
   if(ds.wno){askW=null;renderTrain();return}
+  if(ds.sc){const [id,i]=ds.sc.split(':');editSet=editSet&&editSet.id===id&&editSet.i===+i?null:{id,i:+i};renderTrain();const f=document.querySelector(`[data-ser="${id}:${i}"]`);if(f)f.focus();return}
+  if(ds.sedone){editSet=null;renderTrain();return}
+  if(ds.note){noteOpen[ds.note]=true;renderTrain();const f=document.querySelector(`[data-nt="${ds.note}"]`);if(f)f.focus();return}
   if(ds.hclose){openH=null;confirmDel=false;renderStats();return}
   if(ds.hdel){confirmDel=true;renderStats();return}
   if(ds.hdelno){confirmDel=false;renderStats();return}
@@ -898,6 +961,9 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('input',ev=>{
   const t=ev.target;
+  if(t.dataset.nt){const s=structuredClone(sess());const id=t.dataset.nt;const x=s.ex[id]||{};x.note=t.value;s.ex[id]=x;saveSess(s,!s.t0?false:true);return}
+  if(t.dataset.hnt&&openH&&logs[openH]){const l=structuredClone(logs[openH]);const x=l.ex[t.dataset.hnt]||{};x.note=t.value;l.ex[t.dataset.hnt]=x;saveSess(l,true);return}
+  if(t.dataset.hr&&openH&&logs[openH]){const l=structuredClone(logs[openH]);const x=l.ex[t.dataset.hr]||{};x.reps=t.value.trim();x.rset=1;l.ex[t.dataset.hr]=x;saveSess(l,true);return}
   if(t.dataset.hw&&openH&&logs[openH]){const l=structuredClone(logs[openH]);const x=l.ex[t.dataset.hw]||{};x.w=t.value.trim();l.ex[t.dataset.hw]=x;saveSess(l,true);return}
   if(t.dataset.hcm||t.dataset.hck){if(!openH||!logs[openH])return;const l=structuredClone(logs[openH]);l.cd=l.cd||{};const id=t.dataset.hcm||t.dataset.hck;const x=l.cd[id]||{};x[t.dataset.hcm?'min':'km']=t.value.trim();l.cd[id]=x;saveSess(l,true);return}
   if(t.dataset.cm||t.dataset.ck){const s=structuredClone(sess());s.cd=s.cd||{};const id=t.dataset.cm||t.dataset.ck;const x=s.cd[id]||{};x[t.dataset.cm?'min':'km']=t.value.trim();s.cd[id]=x;saveSess(s);return}
@@ -913,7 +979,9 @@ document.addEventListener('input',ev=>{
 
 document.addEventListener('change',ev=>{
   const t=ev.target;
-  if(t.dataset.wt){const s=structuredClone(sess());const id=t.dataset.wt;const x=s.ex[id]||{};x.w=t.value.trim().replace(',','.');x.wset=1;s.ex[id]=x;saveSess(s);checkPR(s,id);const e=prog.days[cur].ex.find(q=>q.id===id);askW=e&&x.w&&x.w!==e.w?{id,v:x.w}:null;renderTrain();return}
+  if(t.dataset.ser||t.dataset.sew){const s=structuredClone(sess());const [id,i]=(t.dataset.ser||t.dataset.sew).split(':');const x=s.ex[id]||{};const k=t.dataset.ser?'sr':'sw';x[k]=(x[k]||[]).slice();x[k][+i]=t.value.trim().replace(',','.');s.ex[id]=x;saveSess(s);checkPR(s,id);renderTrain();return}
+  if(t.dataset.rp){const s=structuredClone(sess());const id=t.dataset.rp;const x=s.ex[id]||{};x.reps=t.value.trim();x.rset=1;const e=prog.days[cur].ex.find(q=>q.id===id);if(x.w===undefined)x.w=e?e.w:'';s.ex[id]=x;saveSess(s);askW=e&&x.reps&&x.reps!==String(e.reps)?{id,v:x.reps,k:'r'}:null;renderTrain();return}
+  if(t.dataset.wt){const s=structuredClone(sess());const id=t.dataset.wt;const x=s.ex[id]||{};x.w=t.value.trim().replace(',','.');x.wset=1;s.ex[id]=x;saveSess(s);checkPR(s,id);const e=prog.days[cur].ex.find(q=>q.id===id);askW=e&&x.w&&x.w!==e.w?{id,v:x.w,k:'w'}:null;renderTrain();return}
   if(t.dataset.ht&&openH&&logs[openH]&&t.value){const l=structuredClone(logs[openH]);const [H,M]=t.value.split(':').map(Number);const d=pd(l.date);d.setHours(H,M,0,0);let v=d.getTime();
     if(t.dataset.ht==='t1'&&l.t0>1e12&&v<l.t0)v+=864e5;
     l[t.dataset.ht]=v;if(t.dataset.ht==='t0'&&l.t1>1e12&&l.t1<v)l.t1=v;l.fin=true;saveSess(l,true);renderStats();return}
