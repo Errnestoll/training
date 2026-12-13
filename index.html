@@ -275,7 +275,7 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .tot span{font-size:12px;color:var(--mute)}
 .bk{display:grid;gap:8px;margin-top:26px}
 .bk textarea{min-height:110px;font-size:13px;padding:10px;border:1.5px solid var(--line);background:var(--card);border-radius:10px;width:100%}
-#bkr[hidden]{display:none!important}
+#bkr[hidden],#xshare[hidden]{display:none!important}
 </style>
 <section class="view wrap vh" id="v-stats" hidden>
   <h1>Статистика</h1>
@@ -288,6 +288,7 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
   <section class="bk"><div class="sec" style="margin:0"><h2>Резервна копія</h2></div>
   <p class="note">Дані живуть тільки в цьому телефоні. Час від часу копіюй їх і зберігай, наприклад, у Нотатках.</p>
   <div class="acts"><button class="btn" data-bkcopy="1">Копіювати дані</button><button class="btn" data-bkshow="1">Відновити</button></div>
+  <div class="acts" style="margin-top:4px"><button class="btn main" data-xlsx="1">Експорт в Excel</button><button class="btn" data-xshare="1" id="xshare" hidden>Поділитися файлом</button></div>
   <div id="bkr" hidden style="display:grid;gap:8px"><textarea id="bkt" placeholder="Встав сюди скопійовані дані"></textarea><div class="acts"><button class="btn main" data-bkload="1">Відновити з тексту</button></div></div>
   <p class="note" id="bkmsg" aria-live="polite"></p>
   </section>
@@ -567,6 +568,48 @@ function boom(sub){
     if(k<1)requestAnimationFrame(step);else cv.remove()};
   requestAnimationFrame(step);
 }
+/* ---------- excel export ---------- */
+const XURL='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+let xLoad=null,xFile=null;
+function preloadX(){if(window.XLSX||xLoad)return xLoad;xLoad=new Promise((ok,no)=>{const s=document.createElement('script');s.src=XURL;s.onload=ok;s.onerror=()=>{xLoad=null;s.remove();no()};document.head.appendChild(s)});xLoad.catch(()=>{});return xLoad}
+const fl=k=>k?FEEL[k].t:'';
+const dt=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+function buildX(){
+  const X=window.XLSX,all=sessions().slice().reverse(),wb=X.utils.book_new();
+  const add=(name,rows,w)=>{const ws=X.utils.aoa_to_sheet(rows,{cellDates:true,dateNF:'dd\\.mm\\.yyyy'});ws['!cols']=w.map(c=>({wch:c}));ws['!autofilter']={ref:X.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(0,rows.length-1),c:rows[0].length-1}})};X.utils.book_append_sheet(wb,ws,name)};
+  const T=[['Дата','День','Початок','Кінець','Тривалість, хв','Підходів','Кардіо, хв','Як минуло','Легко','Норм','Важко','Рекордів ваги']];
+  const E=[['Дата','День','Вправа','Вага, кг','Підходів зроблено','Підходів у плані','Повторень','Смайлик','Рекорд']];
+  const C=[['Дата','День','Тип','Хвилини','Км','Смайлик']];
+  for(const l of all){
+    const m={easy:0,ok:0,hard:0};feelsOf(l).forEach(x=>{if(x.feel)m[x.feel]++});
+    T.push([dt(l.date),dayName(l.day),l.t0>1e12?hm(l.t0):'',l.t1>1e12?hm(l.t1):'',mins(l)||'',setsOf(l),Math.round(cmin(l))||'',l.ov?OV[l.ov-1].t:'',m.easy,m.ok,m.hard,prsOf(l)]);
+    for(const [id,x] of Object.entries(l.ex||{})){if(!(x.done||x.feel))continue;const e=exInfo(id),w=num(x.w);
+      E.push([dt(l.date),dayName(l.day),e?e.name:'Вправа (видалена)',w===null?(x.w||''):w,x.done||0,e?(+e.sets||''):'',e?e.reps:'',fl(x.feel),prFor(l,id)?'так':''])}
+    for(const [id,x] of Object.entries(l.cd||{})){if(!(num(x.min)||num(x.km)||x.feel))continue;const c=cInfo(id);
+      C.push([dt(l.date),dayName(l.day),(CT[c&&c.type]||{t:'Кардіо'}).t,num(x.min)??'',num(x.km)??'',fl(x.feel)])}
+  }
+  const P=[['День','Тип','Вправа','Підходи','Повторення','Вага, кг','Хвилини','Км']];
+  for(const d of prog.days){for(const e of d.ex)P.push([d.name,'Силова',e.name,+e.sets||'',e.reps,num(e.w)??(e.w||''),'',''])
+    for(const c of cds(d))P.push([d.name,'Кардіо',(CT[c.type]||{t:'Кардіо'}).t,'','','',num(c.min)??'',num(c.km)??''])}
+  add('Тренування',T,[12,18,9,9,14,10,11,13,7,7,7,13]);add('Вправи',E,[12,18,28,10,17,16,11,10,9]);add('Кардіо',C,[12,18,12,10,8,10]);add('Програма',P,[18,9,28,9,12,10,10,8]);
+  const buf=X.write(wb,{bookType:'xlsx',type:'array'}),name='Тренування '+today()+'.xlsx';
+  return new File([buf],name,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function shareX(f){
+  const msg=t=>{$('bkmsg').textContent=t};
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    navigator.share({files:[f],title:f.name}).then(()=>{msg('Готово: файл збережено або надіслано');$('xshare').hidden=true;xFile=null}).catch(e=>{
+      if(e&&e.name==='AbortError'){msg('');return}
+      xFile=f;$('xshare').hidden=false;msg('Файл готовий. Натисни «Поділитися файлом».')});
+  }else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);msg('Файл «'+f.name+'» завантажено')}
+}
+function exportX(){
+  const msg=t=>{$('bkmsg').textContent=t};
+  if(!sessions().length){msg('Поки немає тренувань для експорту');return}
+  if(window.XLSX){try{shareX(buildX())}catch(e){msg('Не вдалося зробити файл')}return}
+  msg('Готую файл…');
+  preloadX().then(()=>{xFile=buildX();$('xshare').hidden=false;msg('Файл готовий. Натисни «Поділитися файлом».')}).catch(()=>msg('Не вдалося завантажити модуль Excel. Перевір інтернет і спробуй ще раз.'));
+}
 /* ---------- backup reminder ---------- */
 function renderBk(){const el=$('bkban');if(!el)return;
   if(!$('bkr')||!sessions().length){el.innerHTML='';return}
@@ -591,7 +634,7 @@ function renderStats(){
   const all=sessions(),n={easy:0,ok:0,hard:0};
   all.forEach(l=>Object.values(l.ex).forEach(x=>{if(x.feel)n[x.feel]++}));
   $('tot').innerHTML=`<div><b>${all.length}</b><span>тренувань</span></div><div><b>${all.reduce((a,l)=>a+setsOf(l),0)}</b><span>підходів</span></div><div><b style="color:var(--yel)">${all.reduce((a,l)=>a+prsOf(l),0)}</b><span>рекордів ваги</span></div><div><b style="color:var(--pink)">${Math.round(all.reduce((a,l)=>a+cmin(l),0))}</b><span>хв кардіо</span></div>`;
-  renderCal();renderExl();
+  renderCal();renderExl();preloadX();
   const rated=all.filter(l=>l.ov).slice(0,14).reverse();
   $('trend').innerHTML=rated.length?`<div class="sec"><h2>Як минають тренування</h2></div><div class="trend">${rated.map(l=>`<div class="tc" title="${esc(OV[l.ov-1].t)}"><i style="height:${l.ov*20}%;background:${OV[l.ov-1].c};box-shadow:0 0 8px ${OV[l.ov-1].c}"></i><em>${pd(l.date).getDate()}.${pad(pd(l.date).getMonth()+1)}</em></div>`).join('')}</div><p class="leg" style="justify-content:flex-start;flex-wrap:wrap">${OV.map(o=>`<span><i style="background:${o.c}"></i>${o.t.toLowerCase()}</span>`).join('')}</p>`:'';
   let list=all.slice(0,30);
@@ -667,6 +710,8 @@ document.addEventListener('click',ev=>{
   if(ds.day!==undefined){cur=+ds.day;ls.set('cur',cur);render();return}
   if(ds.set){const [id,i]=ds.set.split(':'),s=structuredClone(sess()),st=s.ex[id]||{};const n=+i+1;st.done=st.done===n?n-1:n;const e=prog.days[cur].ex.find(x=>x.id===id);if(!st.wset)st.w=e?e.w:'';s.ex[id]=st;saveSess(s);checkPR(s,id);renderTrain();return}
   if(ds.feel){const [id,k]=ds.feel.split(':'),s=structuredClone(sess()),st=s.ex[id]||{};const e=prog.days[cur].ex.find(x=>x.id===id);if(st.feel===k)delete st.feel;else st.feel=k;if(!st.wset)st.w=e?e.w:'';s.ex[id]=st;saveSess(s);checkPR(s,id);renderTrain();return}
+  if(ds.xlsx){exportX();return}
+  if(ds.xshare&&xFile){shareX(xFile);return}
   if(ds.bkcopy){const t=JSON.stringify({v:2,prog,logs});const ok=()=>{$('bkmsg').textContent='Скопійовано: встав у Нотатки';ls.set('bk',Date.now());renderBk();const bb=$('bkban');if(view==='home'&&bb)bb.innerHTML='<p class="note" style="margin-top:12px">Скопійовано. Встав текст у Нотатки.</p>'};navigator.clipboard.writeText(t).then(ok).catch(()=>{if(view!=='stats'){view='stats';render()}$('bkr').hidden=false;$('bkt').value=t;$('bkt').select();$('bkmsg').textContent='Виділи текст і скопіюй вручну'});return}
   if(ds.bkshow){$('bkr').hidden=!$('bkr').hidden;return}
   if(ds.bkload){try{const o=JSON.parse($('bkt').value);if(!o.prog||!o.prog.days)throw 0;prog=o.prog;if(!prog.goal)prog.goal=4;logs=o.logs||{};custom=true;ls.set('prog',prog);ls.set('logs',logs);cur=0;$('bkr').hidden=true;$('bkt').value='';render();$('bkmsg').textContent='Дані відновлено'}catch(e){$('bkmsg').textContent='Не вдалося прочитати текст: перевір, що скопійовано повністю'}return}
