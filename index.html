@@ -99,6 +99,7 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .pr{color:var(--yel)}
 .pr b{font-size:15px}
 @media(min-width:560px){.last{grid-template-columns:auto minmax(0,1fr) minmax(0,1.6fr)}.lm{grid-column:auto;border:0;padding:0}}
+.start.done{background:transparent;color:var(--cy);border:1.5px solid var(--cy);box-shadow:none}
 .start{width:100%;margin-top:12px;min-height:52px;background:var(--yel);color:#090b16;font-weight:800;font-size:17px;letter-spacing:.02em;box-shadow:0 0 18px rgba(255,226,52,.35)}
 </style>
 
@@ -507,7 +508,7 @@ function renderHome(){
     <div class="lm"><div><b>${dur?dur+' хв':'—'}</b><span>тривалість</span></div><div><b>${setsOf(L)}</b><span>підходів${cmin(L)?' · '+Math.round(cmin(L))+' хв кардіо':''}</span></div><div class="pr">${!pr&&L.ov?`<b style="color:${OV[L.ov-1].c};font-size:16px">${OV[L.ov-1].t}</b><span>самопочуття</span>`:pr?`<b>Рекорд!</b><span style="color:var(--yel)">+вага в ${pr}</span>`:`<b style="color:var(--cy)">${easy}</b><span>легко</span>`}</div></div></div>`;
   }else $('lastw').innerHTML='<p class="note">Ще немає тренувань. Натисни кнопку нижче, і поїхали.</p>';
   renderAct();renderBk();renderWrCard();renderMhint();
-  $('startbtn').textContent=all.some(l=>l.date===tk)?'Продовжити тренування':'Почати тренування';
+  {const td=Object.values(logs).filter(l=>l.date===tk&&(l.t0>1e12||active(l))),run=td.some(l=>!l.fin),dn=td.length&&!run;$('startbtn').textContent=run?'Продовжити тренування':dn?'Сьогодні вже готово ✓':'Почати тренування';$('startbtn').classList.toggle('done',!!dn)}
   const total=all.length,tsets=all.reduce((a,l)=>a+setsOf(l),0),anyPr=all.some(l=>prsOf(l)>0);
   let streak=0;{const d=new Date(ws);for(;;){const s=new Date(d),e=new Date(d);e.setDate(e.getDate()+7);if(all.some(l=>{const x=pd(l.date);return x>=s&&x<e})){streak++;d.setDate(d.getDate()-7)}else break}}
   const tcm=Math.round(all.reduce((a,l)=>a+cmin(l),0)),tkm=Math.round(all.reduce((a,l)=>a+Object.values(l.cd||{}).reduce((s,x)=>s+(num(x.km)||0),0),0)*10)/10;
