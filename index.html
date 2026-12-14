@@ -362,7 +362,7 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .tot span{font-size:12px;color:var(--mute)}
 .bk{display:grid;gap:8px;margin-top:26px}
 .bk textarea{min-height:110px;font-size:13px;padding:10px;border:1.5px solid var(--line);background:var(--card);border-radius:10px;width:100%}
-#bkr[hidden],#xshare[hidden]{display:none!important}
+#bkr[hidden],#xshare[hidden],#bkundo[hidden]{display:none!important}
 </style>
 <section class="view wrap vh" id="v-stats" hidden>
   <h1>Статистика</h1>
@@ -374,10 +374,11 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
   <div class="sec"><h2>Історія</h2></div>
   <div id="hist"></div>
   <section class="bk"><div class="sec" style="margin:0"><h2>Резервна копія</h2></div>
-  <p class="note">Дані живуть тільки в цьому телефоні. Час від часу копіюй їх і зберігай, наприклад, у Нотатках.</p>
+  <p class="note">Дані живуть тільки в цьому телефоні. Час від часу копіюй їх і зберігай, наприклад, у Нотатках. «Відновити» додає тренування з копії до наявних і нічого не стирає.</p>
   <div class="acts"><button class="btn" data-bkcopy="1">Копіювати дані</button><button class="btn" data-bkshow="1">Відновити</button></div>
   <div class="acts" style="margin-top:4px"><button class="btn main" data-xlsx="1">Експорт в Excel</button><button class="btn" data-xshare="1" id="xshare" hidden>Поділитися файлом</button></div>
   <div id="bkr" hidden style="display:grid;gap:8px"><textarea id="bkt" placeholder="Встав сюди скопійовані дані"></textarea><div class="acts"><button class="btn main" data-bkload="1">Відновити з тексту</button></div></div>
+  <div class="acts"><button class="btn" data-bkundo="1" id="bkundo" hidden>Повернути як було до відновлення</button></div>
   <p class="note" id="bkmsg" aria-live="polite"></p>
   </section>
 </section>
@@ -1059,7 +1060,14 @@ document.addEventListener('click',ev=>{
   if(ds.xshare&&xFile){shareX(xFile);return}
   if(ds.bkcopy){const t=JSON.stringify({v:2,prog,logs});const ok=()=>{$('bkmsg').textContent='Скопійовано: встав у Нотатки';ls.set('bk',Date.now());renderBk();const bb=$('bkban');if(view==='home'&&bb)bb.innerHTML='<p class="note" style="margin-top:12px">Скопійовано. Встав текст у Нотатки.</p>'};navigator.clipboard.writeText(t).then(ok).catch(()=>{if(view!=='stats'){view='stats';render()}$('bkr').hidden=false;$('bkt').value=t;$('bkt').select();$('bkmsg').textContent='Виділи текст і скопіюй вручну'});return}
   if(ds.bkshow){$('bkr').hidden=!$('bkr').hidden;return}
-  if(ds.bkload){try{const o=JSON.parse($('bkt').value);if(!o.prog||!o.prog.days)throw 0;prog=o.prog;if(!prog.goal)prog.goal=4;logs=o.logs||{};custom=true;ls.set('prog',prog);ls.set('logs',logs);cur=0;$('bkr').hidden=true;$('bkt').value='';render();$('bkmsg').textContent='Дані відновлено'}catch(e){$('bkmsg').textContent='Не вдалося прочитати текст: перевір, що скопійовано повністю'}return}
+  if(ds.bkload){try{const raw=$('bkt').value,o=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));if(!o.prog||!o.prog.days)throw 0;
+    ls.set('undo',{prog,logs,at:Date.now()});
+    const before=Object.keys(logs).length;prog=o.prog;if(!prog.goal)prog.goal=4;logs=Object.assign({},logs,o.logs||{});custom=true;ls.set('prog',prog);ls.set('logs',logs);
+    const S=sessions(),td=S.find(l=>l.date===today());if(td){const i=prog.days.findIndex(d=>d.id===td.day);if(i>=0)cur=i}cur=Math.min(cur,prog.days.length-1);ls.set('cur',cur);
+    $('bkr').hidden=true;$('bkt').value='';render();
+    $('bkmsg').innerHTML='';$('bkmsg').textContent=`Відновлено: ${S.length} ${pl(S.length,['тренування','тренування','тренувань'])}${S.length?', останнє — '+fmtDate(S[0].date):''}. Нових з копії: ${Object.keys(logs).length-before}.`;
+    $('bkundo').hidden=false}catch(e){$('bkmsg').textContent='Не вдалося прочитати текст: перевір, що скопійовано повністю'}return}
+  if(ds.bkundo){const u=ls.get('undo');if(!u)return;prog=u.prog;logs=u.logs;ls.set('prog',prog);ls.set('logs',logs);ls.set('undo',null);$('bkundo').hidden=true;render();$('bkmsg').textContent='Повернуто дані, які були до відновлення';return}
   if(ds.h){openH=openH===ds.h?null:ds.h;confirmDel=false;renderStats();return}
   if(ds.hs||ds.hfe){const l=structuredClone(logs[openH]);if(!l)return;const [id,v]=(ds.hs||ds.hfe).split(':');const x=l.ex[id]||{};const e=exInfo(id);if(x.w===undefined)x.w=e?e.w:'';
     if(ds.hs){const mx=Math.max(+(e&&e.sets)||12,x.done||0);x.done=Math.min(mx,Math.max(0,(x.done||0)+ +v))}else{if(x.feel===v)delete x.feel;else x.feel=v}
